@@ -197,17 +197,40 @@ export const coreMarks: Record<string, MarkSpec> = {
   },
 };
 
+/** Link schemes a link may use; anything else (`javascript:`, `data:`, `vbscript:`, …) is refused. */
+const SAFE_LINK_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
+
+/**
+ * Is `href` a link the editor keeps: `http(s):`, `mailto:`, `tel:`, a relative URL or a `#fragment`.
+ * Normalised the way the browser's URL parser does before the scheme check (leading C0 controls /
+ * spaces trimmed, tabs / newlines removed anywhere), so `" java\tscript:…"` is refused too.
+ */
+export function isSafeLinkHref(href: unknown): href is string {
+  if (typeof href !== 'string') return false;
+  const normalized = href.replace(/^[\u0000-\u0020]+/, '').replace(/[\t\n\r]/g, '');
+  if (!normalized) return false;
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(normalized);
+  return !scheme || SAFE_LINK_SCHEMES.has(scheme[1].toLowerCase());
+}
+
 export const linkMarkSpec: MarkSpec = {
   attrs: { href: {}, title: { default: null } },
   inclusive: false,
   parseDOM: [
     {
       tag: 'a[href]',
-      getAttrs: (dom) => ({ href: dom.getAttribute('href'), title: dom.getAttribute('title') }),
+      // An unsafe href (`javascript:` …) is not a link: the text stays, the mark is dropped.
+      getAttrs: (dom) => {
+        const href = dom.getAttribute('href');
+        return isSafeLinkHref(href) ? { href, title: dom.getAttribute('title') } : false;
+      },
     },
   ],
   toDOM(node) {
-    return ['a', { href: node.attrs.href, title: node.attrs.title }, 0];
+    // Defence in depth for marks that never went through `parseDOM` (JSON value, a plugin's
+    // `mark.create()`): an unsafe href is never rendered, so read-only / preview can't run it on click.
+    const href = isSafeLinkHref(node.attrs.href) ? node.attrs.href : null;
+    return ['a', { href, title: node.attrs.title }, 0];
   },
 };
 

@@ -10,7 +10,7 @@ import { definePlugin } from '../engine/plugin';
 import { promptText, whenPrompted } from '../dialogs';
 import type { LabelResolver } from '../labels';
 import type { CommandSpec } from '../engine/command-registry';
-import { linkMarkSpec } from '../schema';
+import { isSafeLinkHref, linkMarkSpec } from '../schema';
 import { markActive } from '../predicates';
 import { markdownDestination, markdownTitle } from '../engine/serialization/markdown';
 
@@ -24,7 +24,8 @@ function toggleLink(schema: Schema, href?: string, title: string | null = null):
       if (dispatch) dispatch(tr.removeMark(from, to, linkMark));
       return true;
     }
-    if (!href) return false;
+    // Only http(s) / mailto / tel / relative / #fragment — a `javascript:` URL is refused (no link).
+    if (!isSafeLinkHref(href)) return false;
     if (dispatch) dispatch(tr.addMark(from, to, linkMark.create({ href, title })));
     return true;
   };
@@ -68,7 +69,10 @@ export const linkPlugin = definePlugin({
     parse: {
       link: {
         mark: 'link',
-        getAttrs: (tok: any) => ({ href: tok.attrGet('href'), title: tok.attrGet('title') || null }),
+        getAttrs: (tok: any) => {
+          const href = tok.attrGet('href');
+          return isSafeLinkHref(href) ? { href, title: tok.attrGet('title') || null } : false;
+        },
       },
     },
   },

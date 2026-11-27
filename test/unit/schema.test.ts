@@ -34,3 +34,16 @@ describe('editor state', () => {
     expect(state.plugins.length).toBeGreaterThan(0);
   });
 });
+
+import { isSafeLinkHref } from '../../src/schema';
+
+describe('isSafeLinkHref (F3 link protocol allow-list)', () => {
+  it.each(['https://a.test/', 'http://a.test', 'HTTPS://A.TEST', 'mailto:a@b.test', 'tel:+420123', '/path', 'page.html', './a:b', '../x', '#top', '?q=1', '//cdn.test/x'])(
+    'allows %s',
+    (href) => expect(isSafeLinkHref(href)).toBe(true),
+  );
+  it.each(['javascript:alert(1)', 'JavaScript:alert(1)', ' javascript:alert(1)', 'java\tscript:alert(1)', 'java\nscript:x', 'data:text/html,<b>', 'vbscript:x', 'file:///etc/passwd', '', '   ', null, undefined, 42])(
+    'refuses %s',
+    (href) => expect(isSafeLinkHref(href)).toBe(false),
+  );
+});

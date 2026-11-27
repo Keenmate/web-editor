@@ -395,7 +395,7 @@ function runPaste(engine: any, lane: Lane, html: string): string {
   const res: RunResult = runStagesSync(pastePipeline, { doc: engine.state.doc, extra: { html } }, (r) =>
     reports.push(r)
   );
-  const after = res.halted ? '' : ((res.context.extra.html as string) ?? html);
+  const after = res.isHalted ? '' : ((res.context.extra.html as string) ?? html);
 
   // The transform is already done (sync). The replay below is cosmetic — it walks
   // the chips through their states and only reveals the before/after when the last
@@ -409,7 +409,7 @@ function runPaste(engine: any, lane: Lane, html: string): string {
       lane.onStage(reports[i++]);
       setTimeout(tick, Math.min(settings.delayMs, 300) || 130);
     } else {
-      lane.onStatus(res.halted ? { phase: 'halted', reason: res.reason } : { phase: 'ready' });
+      lane.onStatus(res.isHalted ? { phase: 'halted', reason: res.reason } : { phase: 'ready' });
       lane.onResult({ before: squish(html), after: squish(after || '(blocked)'), charsRemoved: html.length - after.length });
     }
   };
@@ -453,7 +453,7 @@ async function runAsyncPaste(engine: any, lane: Lane, html: string, ui: Interact
       { signal: ctrl.signal, ui, generation: 0 },
       (r) => lane.onStage(r)
     );
-    if (res.halted) {
+    if (res.isHalted) {
       lane.onStatus({ phase: 'halted', reason: res.reason });
       lane.onResult({ before: squish(html), after: '(not imported)' });
       return;
@@ -553,10 +553,10 @@ function wire(engine: any) {
       new DeferredRunner(pipeline, {
         getContext: (): PipelineContext => ({ doc: engine.state.doc, extra: {} }),
         ui,
-        onStart: () => lane.onStart(),
-        onStage: (r) => lane.onStage(r),
-        onStatus: (s) => lane.onStatus(s),
-        onResult: (ctx) => lane.onResult(ctx.extra),
+        startCallback: () => lane.onStart(),
+        stageCallback: (r) => lane.onStage(r),
+        statusCallback: (s) => lane.onStatus(s),
+        resultCallback: (ctx) => lane.onResult(ctx.extra),
       })
     );
   }

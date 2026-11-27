@@ -10,6 +10,38 @@ The first release — nothing has been published to npm before it. Everything be
 BREAKING entries record changes made during development and only matter to code written against an unpublished
 build (a `file:` link or a git checkout).
 
+### Security — inert HTML import, link protocol allow-list (2026-11-27)
+
+- **Fixed (XSS):** HTML loaded through `value` / `setValue(…, 'html')` / the engine `html` option / `setHTML()` was
+  parsed into an element of the live page, so an `<img src=x onerror=…>` in stored content ran its handler before
+  the schema stripped it. `htmlToDoc()` now parses into an inert document (`document.implementation.createHTMLDocument`)
+  — nothing in the markup runs or loads (e2e `security.spec.ts`).
+- **Fixed:** link hrefs are allow-listed — `http:` / `https:` / `mailto:` / `tel:`, relative URLs and `#fragment`s
+  (new `isSafeLinkHref()` in `schema.ts`). HTML `<a href="javascript:…">` and a Markdown link to one are not linked
+  (the text stays), the insert-link prompt refuses one, and the `link` mark never renders an unsafe href (a JSON value
+  bypasses parsing) — so a click in `readonly` / `view-mode="preview"` can't run it.
+- Docs: `docs/usage.md` → **Security** (what the editor guarantees; the serialized output is still the app's to
+  sanitize before rendering it elsewhere), linked from the README.
+
+### Changed — BREAKING (renames, no aliases) — one label shape, `*Callback` runner hooks, `isHalted` (2026-11-27)
+
+- BREAKING: callback ctx `ctx.label(key, params, fallback)` and pipeline stage `rt.label(…)` are gone — one shape,
+  core's `LabelsView`: `ctx.labels.text(key, params, { fallback })` / `rt.labels?.text(…)` (`StageServices.labels`).
+  The plugin builder ctx (`commands: ({ schema, label })`) and `engine.label()` keep the resolver form.
+- BREAKING: `DeferredRunnerDeps` hooks follow the `*Callback` rule (D-NC-26; `on*` is for event twins):
+  `onStatus` → `statusCallback`, `onResult` → `resultCallback`, `onStart` → `startCallback`, `onStage` →
+  `stageCallback`.
+- BREAKING: `RunResult.halted` → `RunResult.isHalted` (`runStages()` / `runStagesSync()`; boolean naming rule).
+
+### Internal — base-css-variables contract check (2026-11-27)
+
+- `npm run check:contract` (`base-contract-check src`, run by `build`; devDependency `@keenmate/base-css-variables`
+  `^2.2.0`), like the other components. Its two findings fixed at the root: the `--we-font-family` fallback is the
+  contract's font stack (was `system-ui, -apple-system, sans-serif`), and `--we-selected-cell-bg` falls back through
+  `--base-primary-bg-subtle` (the contract's alias of `--base-selected-bg`) before its own tint — added to
+  `component-variables.manifest.json`.
+- `component-variables.manifest.json` note + `src/css/variables.css` header: base-css-variables `2.2` (was "2.0").
+
 ### Changed — core ^1.0.0-rc27: renamed verbs; built-in icons draw without base-css-variables (2026-11-27)
 
 - `@keenmate/web-components-core` → `^1.0.0-rc27`. Built-in icon names (`'settings'`, `'check'`, …) now draw on a

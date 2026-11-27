@@ -136,8 +136,8 @@ function wordCount({ state }: StatusContext): number {
  * on each; single-edge status bars (`top`/`bottom`) show every item regardless.
  */
 export const coreStatusItems: readonly StatusItem[] = [
-  { id: 'words', align: 'end', bar: 'bottom', render: (ctx) => ctx.label('labels.words', { ctx: { count: wordCount(ctx) } satisfies StatusCountLabelContext }) },
-  { id: 'chars', align: 'end', bar: 'top', render: (ctx) => ctx.label('labels.chars', { ctx: { count: ctx.state.doc.textContent.length } satisfies StatusCountLabelContext }) },
+  { id: 'words', align: 'end', bar: 'bottom', render: (ctx) => ctx.labels.text('labels.words', { ctx: { count: wordCount(ctx) } satisfies StatusCountLabelContext }) },
+  { id: 'chars', align: 'end', bar: 'top', render: (ctx) => ctx.labels.text('labels.chars', { ctx: { count: ctx.state.doc.textContent.length } satisfies StatusCountLabelContext }) },
 ];
 
 /** The default static toolbar — the full editing command set. */

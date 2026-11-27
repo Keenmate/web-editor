@@ -2,7 +2,7 @@
    CSS CUSTOM PROPERTIES (:host level)
    ==============================================================================
    Every --we-* knob is declared here, on :host, and reads the shared --base-*
-   contract (@keenmate/base-css-variables 2.0) with an inline fallback, so:
+   contract (@keenmate/base-css-variables 2.2) with an inline fallback, so:
    - a theme on :root (pure-admin, or base-variables.css) reaches the editor
      through the --base-* variables, which pierce the shadow root;
    - a --we-* override goes on the element itself (or a rule that matches it):
@@ -22,7 +22,7 @@
   --we-radius: 6px;
   --we-gap: 16px;
   --we-min-height: 160px;
-  --we-font-family: var(--base-font-family, system-ui, -apple-system, sans-serif);
+  --we-font-family: var(--base-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
 
   /* ==========================================================================
      COLORS
@@ -77,7 +77,7 @@
 
   /* Selected node (image, horizontal rule, …), selected table cells, column-resize handle */
   --we-selected-outline-color: var(--we-accent);
-  --we-selected-cell-bg: var(--base-selected-bg, light-dark(color-mix(in srgb, var(--we-accent) 10%, transparent), color-mix(in srgb, var(--we-accent) 20%, transparent)));
+  --we-selected-cell-bg: var(--base-selected-bg, var(--base-primary-bg-subtle, light-dark(color-mix(in srgb, var(--we-accent) 10%, transparent), color-mix(in srgb, var(--we-accent) 20%, transparent))));
 
   /* Inline code */
   --we-inline-code-bg: color-mix(in srgb, var(--we-text-color) 8%, transparent);

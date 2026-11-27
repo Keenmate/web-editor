@@ -41,12 +41,12 @@ flowchart TD
   F -->|no| X[return false]
   F -->|yes| T{timing}
   T -->|sync| SY["runStagesSync now<br/>emit start / stage / status / result"]
-  SY --> RV["return !halted"]
+  SY --> RV["return !isHalted"]
   T -->|deferred| DF["kick off async run<br/>(supersede any in-flight)"]
   DF --> RT[return true]
 ```
 
-- **sync** returns whether the run **resolved** (`!halted`). That boolean is what
+- **sync** returns whether the run **resolved** (`!isHalted`). That boolean is what
   lets a keymap binding "fall through" when a command doesn't apply.
 - **deferred** returns `true` immediately and runs in the background.
 
@@ -58,7 +58,7 @@ flowchart TD
 | Can `await`? | no — stages must return an outcome directly | yes |
 | Interactive (modal) stages | ❌ throws at assembly | ✅ allowed |
 | Machinery | none | abort / supersede, loader threshold, optional surface lock |
-| Returns | `!halted` (keybinding-safe) | `true` (fire-and-forget) |
+| Returns | `!isHalted` (keybinding-safe) | `true` (fire-and-forget) |
 
 A stage that returns a Promise, or an `interactive` stage, inside a **sync**
 pipeline throws — the browser's synchronous clipboard/key events cannot pause for

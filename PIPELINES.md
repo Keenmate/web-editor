@@ -679,7 +679,7 @@ build). If this feels right, we promote the core into the engine as Phase 7.
     `StageReport`/`StageReporter` for step-level visualization.
   - `runner.ts` — `runStages()` (sequential outcome handling, optional per-stage
     reporter) + `DeferredRunner` (debounce + generation token + loader threshold +
-    abort, with `onStart`/`onStage` observability hooks).
+    abort, with `startCallback`/`stageCallback` observability hooks).
 - A dedicated visual test page — `examples-pipelines.html` + `examples-pipelines-viz.ts`:
   the editor on the left, one **lane per pipeline** on the right. Each stage chip
   blinks green while running, fades to gray on success, goes amber on halt, red on

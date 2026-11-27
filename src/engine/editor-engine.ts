@@ -193,8 +193,8 @@ export class EditorEngine {
   readonly menuItems: EditorToolbarEntry[];
   readonly statusItems: StatusItem[];
   /**
-   * Resolve a UI string: the `labels` option → built-in English → `fallback`.
-   * Every ctx the engine builds carries it as `ctx.label` (non-enumerable).
+   * Resolve a UI string: the `labels` option → built-in English → `fallback` — for a headless UI.
+   * Every ctx the engine builds carries the same chain as `ctx.labels` (core `LabelsView`, non-enumerable).
    */
   readonly label: LabelResolver;
   view: EditorView;
@@ -230,9 +230,8 @@ export class EditorEngine {
       () => this.#options.locale,
     );
     this.label = label;
-    // The render state every ctx carries (EditorRenderContext), read live — non-enumerable like `label`.
+    // The render state every ctx carries (EditorRenderContext), read live — non-enumerable.
     this.#ctxProto = Object.create(Object.prototype, {
-      label: { value: label, enumerable: false },
       labels: { value: labels, enumerable: false },
       isReadonly: { get: () => (host?.isReadonly ? host.isReadonly() : !!this.#options.isReadonly), enumerable: false },
       isDisabled: { get: () => !!host?.isDisabled?.(), enumerable: false },
@@ -295,7 +294,7 @@ export class EditorEngine {
       }),
       setLock: (locked) => this.#setLock(locked),
       getLogSource: () => host?.element ?? null,
-      label,
+      labels,
       ...(setViewModeForPlugin ? { setViewMode: setViewModeForPlugin } : {}),
     });
     this.commands.attachRunner((id) => this.#pipelines.run(id));

@@ -34,14 +34,14 @@ describe('wrapCommandAsPipeline', () => {
     expect(p.stages).toHaveLength(1);
     const res = runStagesSync(p, ctx(), undefined, { runCommand: (cmd) => cmd(null, null, null) });
     expect(run).toHaveBeenCalled();
-    expect(res.halted).toBe(false);
+    expect(res.isHalted).toBe(false);
   });
 
   it('halts when the command is not applicable (keymap fall-through)', () => {
     const res = runStagesSync(wrapCommandAsPipeline({ id: 'x', run: () => false }), ctx(), undefined, {
       runCommand: (cmd) => cmd(null, null, null),
     });
-    expect(res.halted).toBe(true);
+    expect(res.isHalted).toBe(true);
   });
 });
 
@@ -127,6 +127,20 @@ describe('EditorEngine pipeline integration', () => {
     const engine = new EditorEngine(mount(), { markdown: 'hi', plugins: [...defaultPlugins(), hook] });
     engine.run('bold');
     expect(spy).toHaveBeenCalledTimes(1);
+    engine.destroy();
+  });
+
+  it('stages get the UI strings as rt.labels (no rt.label)', () => {
+    const seen: any[] = [];
+    const hook = definePlugin({
+      name: 'labels-hook',
+      stages: { bold: [{ before: 'bold', stage: { id: 'pre', run: (_ctx, rt) => { seen.push(rt); return { action: 'skip' }; } } }] },
+    });
+    const engine = new EditorEngine(mount(), { markdown: 'hi', labels: { 'buttons.ok': 'Dobře' }, plugins: [...defaultPlugins(), hook] });
+    engine.run('bold');
+    expect(seen).toHaveLength(1);
+    expect('label' in seen[0]).toBe(false);
+    expect(seen[0].labels.text('buttons.ok')).toBe('Dobře');
     engine.destroy();
   });
 

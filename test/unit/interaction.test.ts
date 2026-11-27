@@ -246,6 +246,10 @@ describe('single-ctx callbacks carry controller + element', () => {
       expect(entry[1].controller).toBe(el.controller);
       expect(entry[1].element).toBe(el);
       expect(Object.keys(entry[1])).toEqual(['state']);
+      // One label shape (F7): `ctx.labels` (core LabelsView); the old `ctx.label()` resolver is gone.
+      expect('label' in entry[1]).toBe(false);
+      expect(entry[1].labels.text('buttons.ok')).toBe('OK');
+      expect(entry[1].labels.text('labels.probe', undefined, { fallback: 'Probe' })).toBe('Probe');
     }
   });
 

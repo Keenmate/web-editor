@@ -529,7 +529,7 @@
                 "text": "LabelResolver"
               },
               "readonly": true,
-              "description": "Resolve a UI string: the `labels` option → built-in English → `fallback`.\nEvery ctx the engine builds carries it as `ctx.label` (non-enumerable).",
+              "description": "Resolve a UI string: the `labels` option → built-in English → `fallback` — for a headless UI.\nEvery ctx the engine builds carries the same chain as `ctx.labels` (core `LabelsView`, non-enumerable).",
               "default": "label"
             },
             {
@@ -1077,7 +1077,7 @@
               "text": "InteractionHost"
             }
           },
-          "description": "The default host: an interactive request becomes a core `/dialog` confirmation (resolve on OK, cancel\notherwise; a superseded run closes it). Button texts come from the editor's `labels` (`buttons.ok` / `buttons.cancel` /\n`ariaLabels.close`) when the ctx carries its `label` resolver. A host that needs a richer picker injects its own via\n`engine.setOptions({ interactionHost })` / the element's `interactionHost`."
+          "description": "The default host: an interactive request becomes a core `/dialog` confirmation (resolve on OK, cancel\notherwise; a superseded run closes it). Button texts come from the editor's `labels` (`buttons.ok` / `buttons.cancel` /\n`ariaLabels.close`) when the ctx carries its `labels`. A host that needs a richer picker injects its own via\n`engine.setOptions({ interactionHost })` / the element's `interactionHost`."
         },
         {
           "kind": "class",
@@ -1611,7 +1611,8 @@
                 "text": "Schema"
               }
             }
-          ]
+          ],
+          "description": "Parse an HTML string into a document. The markup is parsed into an INERT document\n(`document.implementation.createHTMLDocument`, no browsing context) — never into an\nelement of the live page, which would load `<img>` / run `onerror` handlers of stored\ncontent before the schema strips them (stored XSS on `value` / `setValue()` / `setHTML()`)."
         }
       ],
       "exports": [
@@ -3761,7 +3762,7 @@
           "type": {
             "text": "MarkSpec"
           },
-          "default": "{ attrs: { href: {}, title: { default: null } }, inclusive: false, parseDOM: [ { tag: 'a[href]', getAttrs: (dom) => ({ href: dom.getAttribute('href'), title: dom.getAttribute('title') }), }, ], toDOM(node) { return ['a', { href: node.attrs.href, title: node.attrs.title }, 0]; }, }"
+          "default": "{ attrs: { href: {}, title: { default: null } }, inclusive: false, parseDOM: [ { tag: 'a[href]', // An unsafe href (`javascript:` …) is not a link: the text stays, the mark is dropped. getAttrs: (dom) => { const href = dom.getAttribute('href'); return isSafeLinkHref(href) ? { href, title: dom.getAttribute('title') } : false; }, }, ], toDOM(node) { // Defence in depth for marks that never went through `parseDOM` (JSON value, a plugin's // `mark.create()`): an unsafe href is never rendered, so read-only / preview can't run it on click. const href = isSafeLinkHref(node.attrs.href) ? node.attrs.href : null; return ['a', { href, title: node.attrs.title }, 0]; }, }"
         },
         {
           "kind": "variable",
@@ -3934,7 +3935,7 @@
           "type": {
             "text": "readonly StatusItem[]"
           },
-          "default": "[ { id: 'words', align: 'end', bar: 'bottom', render: (ctx) => ctx.label('labels.words', { ctx: { count: wordCount(ctx) } satisfies StatusCountLabelContext }) }, { id: 'chars', align: 'end', bar: 'top', render: (ctx) => ctx.label('labels.chars', { ctx: { count: ctx.state.doc.textContent.length } satisfies StatusCountLabelContext }) }, ]",
+          "default": "[ { id: 'words', align: 'end', bar: 'bottom', render: (ctx) => ctx.labels.text('labels.words', { ctx: { count: wordCount(ctx) } satisfies StatusCountLabelContext }) }, { id: 'chars', align: 'end', bar: 'top', render: (ctx) => ctx.labels.text('labels.chars', { ctx: { count: ctx.state.doc.textContent.length } satisfies StatusCountLabelContext }) }, ]",
           "description": "Core status items — a word count and a character count (docked end). They're\nplaced on different edges (`bar`), so `statusbar=\"both\"` shows a populated strip\non each; single-edge status bars (`top`/`bottom`) show every item regardless."
         },
         {

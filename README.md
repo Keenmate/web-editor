@@ -107,6 +107,7 @@ camelCase twin (`change` ↔ `el.onChange`, called with the same detail). The fu
 - [Methods](./docs/usage.md#methods-and-properties) — `getMarkdown()` / `getHTML()` / `getJSON()`,
   `setValue()`, `setViewMode()`, `focus()`, `controller`, `plugins`
 - [Labels](./docs/usage.md#labels) (UI strings, i18n) · [Forms](./docs/usage.md#forms) ·
+  [Security](./docs/usage.md#security) (inert HTML import, link allow-list; sanitize the output yourself) ·
   [Responsive rules](./docs/usage.md#responsive-rules)
 - [Extending](./docs/usage.md#extending) — plugins, toolbar / menu items, icons;
   [Build your own UI](./docs/usage.md#build-your-own-ui) — the headless `EditorEngine`

@@ -2,7 +2,7 @@
   "$schema": "https://schemas.keenmate.dev/component-variables/v1.schema.json",
   "component": "@keenmate/web-editor",
   "prefix": "we",
-  "note": "Every --we-* knob is declared on :host (src/css/variables.css) and reads the shared --base-* contract (@keenmate/base-css-variables 2.0) with a light-dark() fallback, so a :root theme reaches it in both schemes; set --we-* on the element itself. The --we-context-menu-* inputs are never declared: they pass through to core's menu (--_km-menu-*).",
+  "note": "Every --we-* knob is declared on :host (src/css/variables.css) and reads the shared --base-* contract (@keenmate/base-css-variables 2.2) with a light-dark() fallback, so a :root theme reaches it in both schemes; set --we-* on the element itself. The --we-context-menu-* inputs are never declared: they pass through to core's menu (--_km-menu-*).",
   "baseVariables": [
     {
       "name": "base-border-color",
@@ -120,6 +120,11 @@
       "name": "base-primary-color",
       "required": false,
       "usage": "Accent: toggled commands, pending loader, selection outlines, column-resize handle (--we-accent); also core's context menu"
+    },
+    {
+      "name": "base-primary-bg-subtle",
+      "required": false,
+      "usage": "Selected table cells when --base-selected-bg is unset (--we-selected-cell-bg; the contract's own alias)"
     },
     {
       "name": "base-primary-text-color",

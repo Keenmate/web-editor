@@ -22,7 +22,7 @@ import type {
 
 export interface RunResult {
   context: PipelineContext;
-  halted: boolean;
+  isHalted: boolean;
   reason?: string;
 }
 
@@ -64,7 +64,7 @@ export function runStagesSync(
     }
     if (outcome.action === 'halt') {
       report?.({ stageId: stage.id, phase: 'halted' });
-      return { context: ctx, halted: true, reason: outcome.reason };
+      return { context: ctx, isHalted: true, reason: outcome.reason };
     }
     if (outcome.action === 'resolve') {
       if (outcome.patch) ctx = { ...ctx, extra: { ...ctx.extra, ...outcome.patch } };
@@ -73,7 +73,7 @@ export function runStagesSync(
       report?.({ stageId: stage.id, phase: 'skipped' });
     }
   }
-  return { context: ctx, halted: false };
+  return { context: ctx, isHalted: false };
 }
 
 /**
@@ -92,7 +92,7 @@ export async function runStages(
   for (const stage of pipeline.stages) {
     if (rt.signal.aborted) {
       report?.({ stageId: stage.id, phase: 'aborted' });
-      return { context: ctx, halted: true, reason: 'aborted' };
+      return { context: ctx, isHalted: true, reason: 'aborted' };
     }
     report?.({ stageId: stage.id, phase: 'running' });
     let outcome;
@@ -104,7 +104,7 @@ export async function runStages(
     }
     if (outcome.action === 'halt') {
       report?.({ stageId: stage.id, phase: 'halted' });
-      return { context: ctx, halted: true, reason: outcome.reason };
+      return { context: ctx, isHalted: true, reason: outcome.reason };
     }
     if (outcome.action === 'resolve') {
       if (outcome.patch) ctx = { ...ctx, extra: { ...ctx.extra, ...outcome.patch } };
@@ -113,7 +113,7 @@ export async function runStages(
       report?.({ stageId: stage.id, phase: 'skipped' });
     }
   }
-  return { context: ctx, halted: false };
+  return { context: ctx, isHalted: false };
 }
 
 /**
@@ -180,13 +180,13 @@ export interface DeferredRunnerDeps {
   /** Host modal bridge passed to interactive stages. */
   ui: InteractionHost;
   /** Status transitions (drive scoped spinners / error UI). */
-  onStatus: (status: RunStatus) => void;
+  statusCallback: (status: RunStatus) => void;
   /** A completed, non-stale run's merged context. */
-  onResult: (context: PipelineContext) => void;
+  resultCallback: (context: PipelineContext) => void;
   /** Fired when a run begins (post-debounce), before any stage — reset step UI. */
-  onStart?: (generation: number) => void;
+  startCallback?: (generation: number) => void;
   /** Per-stage transitions for step-level visualization. */
-  onStage?: StageReporter;
+  stageCallback?: StageReporter;
 }
 
 /**
@@ -211,7 +211,7 @@ export class DeferredRunner {
       // A superseded run never gets here (core drops it); an abort is never an error.
       errorCallback: (error) => {
         this.gate?.stop();
-        this.deps.onStatus({ phase: 'error', error });
+        this.deps.statusCallback({ phase: 'error', error });
       },
     });
   }
@@ -221,12 +221,12 @@ export class DeferredRunner {
     this.runner.run(
       (signal) => this.runOnce(signal),
       (result) => {
-        if (result.halted) {
-          this.deps.onStatus({ phase: 'halted', reason: result.reason });
+        if (result.isHalted) {
+          this.deps.statusCallback({ phase: 'halted', reason: result.reason });
           return;
         }
-        this.deps.onResult(result.context);
-        this.deps.onStatus({ phase: 'ready' });
+        this.deps.resultCallback(result.context);
+        this.deps.statusCallback({ phase: 'ready' });
       }
     );
   }
@@ -235,13 +235,13 @@ export class DeferredRunner {
     // The previous run was aborted by the runner (its fetches / dialog close); retire its gate.
     this.gate?.stop();
     const generation = ++this.generation;
-    this.deps.onStart?.(generation);
+    this.deps.startCallback?.(generation);
 
     // Defer the pending indicator: only show it if the run is still the latest
     // and still working (not waiting on a dialog) when the threshold fires.
     const gate = new PendingGate(
       this.pipeline.policy?.thresholdMs ?? 200,
-      (status) => this.deps.onStatus(status),
+      (status) => this.deps.statusCallback(status),
       () => generation === this.generation && !signal.aborted
     );
     this.gate = gate;
@@ -251,7 +251,7 @@ export class DeferredRunner {
         this.pipeline,
         this.deps.getContext(),
         { signal, ui: gate.wrap(this.deps.ui), generation },
-        this.deps.onStage
+        this.deps.stageCallback
       );
     } finally {
       gate.stop();

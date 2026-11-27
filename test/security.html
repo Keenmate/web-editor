@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>km-editor — security</title>
+</head>
+<body>
+    <!-- Targeted by e2e/security.spec.ts. Stored HTML with an <img onerror> payload and a javascript: link. -->
+    <km-editor id="subject" content-format="html"
+        value='<p>stored <img src="x-missing.png" onerror="window.__xss = (window.__xss || 0) + 1"> text</p>'></km-editor>
+    <km-editor id="readonly" content-format="json" readonly></km-editor>
+
+    <script type="module">
+        import '/src/index.ts';
+        window.fixtureReady = true;
+    </script>
+</body>
+</html>

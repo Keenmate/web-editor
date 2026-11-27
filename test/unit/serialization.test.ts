@@ -88,3 +88,37 @@ describe('Markdown link / image destinations (ED-6)', () => {
     });
   }
 });
+
+describe('HTML import safety (F2 / F3)', () => {
+  // happy-dom loads no images, so this one can't fail on a live-document parse — the real proof is e2e/security.spec.ts.
+  it('parses into an inert document: an <img onerror> handler never runs', async () => {
+    (window as any).__xss = 0;
+    const doc = htmlToDoc('<p>x <img src="x-missing.png" onerror="window.__xss = 1"></p>', schema);
+    await new Promise((r) => setTimeout(r, 50));
+    expect((window as any).__xss).toBe(0);
+    expect(docToHTML(doc, schema)).not.toContain('onerror');
+  });
+
+  it('drops a javascript: link (text kept), keeps safe ones', () => {
+    const doc = htmlToDoc('<p><a href="javascript:alert(1)">bad</a> <a href="https://a.test/">good</a></p>', schema);
+    const html = docToHTML(doc, schema);
+    expect(html).not.toContain('javascript:');
+    expect(html).toContain('bad');
+    expect(html).toContain('<a href="https://a.test/">good</a>');
+  });
+
+  it('never renders an unsafe href that bypassed parsing (JSON value)', () => {
+    const doc = jsonToDoc(
+      schema,
+      {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x', marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)', title: null } }] }] }],
+      } as any,
+    );
+    expect(docToHTML(doc, schema)).toBe('<p><a>x</a></p>');
+  });
+
+  it('a javascript: link in Markdown is not linked', () => {
+    expect(docToHTML(fromMarkdown('[bad](javascript:alert(1))'), schema)).not.toContain('<a');
+  });
+});

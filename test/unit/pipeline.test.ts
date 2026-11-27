@@ -23,7 +23,7 @@ describe('runStages', () => {
       ],
     };
     const res = await runStages(pipeline, ctx(), rt());
-    expect(res.halted).toBe(false);
+    expect(res.isHalted).toBe(false);
     expect(res.context.extra).toEqual({ a: 1, b: 2 });
   });
 
@@ -38,7 +38,7 @@ describe('runStages', () => {
       ],
     };
     const res = await runStages(pipeline, ctx(), rt());
-    expect(res.halted).toBe(true);
+    expect(res.isHalted).toBe(true);
     expect(res.reason).toBe('nope');
     expect(res.context.extra).toEqual({ a: 1 });
     expect(after).not.toHaveBeenCalled();
@@ -62,7 +62,7 @@ describe('runStages', () => {
     const ac = new AbortController();
     ac.abort();
     const res = await runStages(pipeline, ctx(), rt(ac.signal));
-    expect(res.halted).toBe(true);
+    expect(res.isHalted).toBe(true);
     expect(res.reason).toBe('aborted');
     expect(run).not.toHaveBeenCalled();
   });
@@ -80,11 +80,11 @@ describe('runStagesSync', () => {
       ],
     };
     const ok = runStagesSync(pipeline, ctx({ html: 'abc' }));
-    expect(ok.halted).toBe(false);
+    expect(ok.isHalted).toBe(false);
     expect(ok.context.extra).toEqual({ html: 'ABC', reached: true });
 
     const halted = runStagesSync(pipeline, ctx({ html: 'axc' }));
-    expect(halted.halted).toBe(true);
+    expect(halted.isHalted).toBe(true);
     expect(halted.reason).toBe('bad');
     expect(halted.context.extra.reached).toBeUndefined(); // stage after halt never ran
   });
@@ -116,8 +116,8 @@ describe('DeferredRunner', () => {
     const runner = new DeferredRunner(pipeline, {
       getContext: () => ({ doc: doc(), extra: {} }),
       ui: noopUi,
-      onStatus: (s) => statuses.push(s),
-      onResult: (c) => results.push(c),
+      statusCallback: (s) => statuses.push(s),
+      resultCallback: (c) => results.push(c),
     });
     return { runner, statuses, results };
   };
@@ -175,7 +175,7 @@ describe('DeferredRunner', () => {
     };
     const statuses: RunStatus[] = [];
     const runner = new DeferredRunner(pipeline, {
-      getContext: () => ({ doc: null, extra: {} }), ui, onStatus: (s) => statuses.push(s), onResult: () => {},
+      getContext: () => ({ doc: null, extra: {} }), ui, statusCallback: (s) => statuses.push(s), resultCallback: () => {},
     });
     const phases = () => statuses.map((s) => s.phase);
     runner.schedule();

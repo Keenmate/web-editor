@@ -18,7 +18,7 @@
  */
 import { dispatchToListeners } from '@keenmate/web-components-core';
 import { confirmText, dialogLabels } from '../../dialogs';
-import type { LabelResolver } from '../../labels';
+import type { EditorLabelsView } from '../../labels';
 import { PendingGate, runStages, runStagesSync, type RunResult } from './runner';
 import type {
   InteractionHost,
@@ -38,8 +38,8 @@ export interface PipelineRegistryDeps {
   getInteractionHost: () => InteractionHost;
   /** Lock / unlock the surface for a gating run (a true ProseMirror `editable: false`, separate from `isReadonly`). */
   setLock: (locked: boolean) => void;
-  /** Label resolver handed to stages as `rt.label` (optional). */
-  label?: StageServices['label'];
+  /** The UI strings handed to stages as `rt.labels` (optional). */
+  labels?: StageServices['labels'];
   /** View-mode switch handed to stages as `rt.setViewMode` (hosted engines only). */
   setViewMode?: StageServices['setViewMode'];
   /** The element a throwing run-event listener is logged against (its instance logger); absent → core's logger. */
@@ -48,17 +48,17 @@ export interface PipelineRegistryDeps {
 
 /** The default host: an interactive request becomes a core `/dialog` confirmation (resolve on OK, cancel
  * otherwise; a superseded run closes it). Button texts come from the editor's `labels` (`buttons.ok` / `buttons.cancel` /
- * `ariaLabels.close`) when the ctx carries its `label` resolver. A host that needs a richer picker injects its own via
+ * `ariaLabels.close`) when the ctx carries its `labels`. A host that needs a richer picker injects its own via
  * `engine.setOptions({ interactionHost })` / the element's `interactionHost`. */
 export function defaultInteractionHost(): InteractionHost {
   return {
     async request(req) {
       if (typeof document === 'undefined') return { isCancelled: true };
-      const label = (req as { label?: LabelResolver }).label;
+      const labels = (req as { labels?: EditorLabelsView }).labels;
       const isOk = await confirmText({
         title: req.title,
         message: req.message,
-        labels: label ? dialogLabels(label) : undefined,
+        labels: labels ? dialogLabels((key, params, fallback) => labels.text(key, params, { fallback })) : undefined,
         trigger: req.element ?? null,
         signal: req.signal,
       });
@@ -119,7 +119,7 @@ export class PipelineRegistry {
       view,
       dispatch: (tr) => view?.dispatch(tr),
       runCommand: (cmd) => (view ? cmd(view.state, view.dispatch, view) : false),
-      ...(this.#deps.label ? { label: this.#deps.label } : {}),
+      ...(this.#deps.labels ? { labels: this.#deps.labels } : {}),
       ...(this.#deps.setViewMode ? { setViewMode: this.#deps.setViewMode } : {}),
     };
   }
@@ -151,10 +151,10 @@ export class PipelineRegistry {
     }
     this.#dispatch(name, {
       type: 'status',
-      status: result.halted ? { phase: 'halted', reason: result.reason } : { phase: 'ready' },
+      status: result.isHalted ? { phase: 'halted', reason: result.reason } : { phase: 'ready' },
     });
     this.#dispatch(name, { type: 'result', context: result.context });
-    return !result.halted;
+    return !result.isHalted;
   }
 
   async #runDeferred(name: string, pipeline: Pipeline): Promise<void> {
@@ -187,7 +187,7 @@ export class PipelineRegistry {
       if (this.#running.get(name) !== ac) return; // superseded — drop silently
       this.#dispatch(name, {
         type: 'status',
-        status: result.halted ? { phase: 'halted', reason: result.reason } : { phase: 'ready' },
+        status: result.isHalted ? { phase: 'halted', reason: result.reason } : { phase: 'ready' },
       });
       this.#dispatch(name, { type: 'result', context: result.context });
     } catch (err) {

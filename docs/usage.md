@@ -135,7 +135,7 @@ the raw object as `params.ctx`. `ctx.count` is the number the text's noun agrees
 pick a plural form (the editor never does; the English defaults put the number after a colon, `Words: 3`).
 The contexts are exported types: `StatusCountLabelContext` (`{ count }`) for `labels.words` / `labels.chars`,
 `CodeLanguageLabelContext` (`{ languages, language? }`) for the code-language prompts. A plugin resolves its own
-dynamic text the same way: `ctx.label('labels.matches', { ctx: { count } }, 'Matches: {ctx.count}')` (the third argument = its English default).
+dynamic text the same way: `ctx.labels.text('labels.matches', { ctx: { count } }, { fallback: 'Matches: {ctx.count}' })` (`fallback` = its English default).
 
 | Key | English default |
 | --- | --------------- |
@@ -159,9 +159,10 @@ dynamic text the same way: `ctx.label('labels.matches', { ctx: { count } }, 'Mat
 | `errors.valueFormat` | validation message while `getValueFormatCallback` throws ("The value could not be formatted.") |
 | `errors.required` | validation message (`valueMissing`) while a `required` editor has no content ("This field is required.") |
 
-Plugin code resolves strings with `label(key, params?, fallback?)` — on the plugin
-builder ctx (`commands: ({ schema, label }) => …`), on every callback ctx (`ctx.label`)
-and on pipeline stages (`rt.label`). `DEFAULT_LABELS` and `labelKey()` are exported.
+Plugin code resolves strings through `labels.text(key, params?, { fallback })` (core `LabelsView`) — on every
+callback ctx (`ctx.labels`) and on pipeline stages (`rt.labels`). The plugin builder ctx
+(`commands: ({ schema, label }) => …`) and a headless UI (`engine.label()`) keep the resolver form
+`label(key, params?, fallback?)` — the same chain. `DEFAULT_LABELS` and `labelKey()` are exported.
 
 ### Callback ctx: `labels` / `isReadonly` / `isDisabled`
 
@@ -245,6 +246,25 @@ km-editor:state(required) { border-inline-start: 3px solid currentColor; }
 
 `el.validity` / `validationMessage` / `checkValidity()` / `reportValidity()` and `:invalid` are core's; a
 throwing `getValueFormatCallback` (above) is a separate flag (`customError`) — both can be set at once.
+
+## Security
+
+What the editor guarantees, and what stays the app's job:
+
+- **Loading content is inert.** HTML from `value` / `setValue(…, 'html')` / `engine.setHTML()` is parsed into a
+  detached document with no browsing context, so nothing in it runs or loads while it is read
+  (`<img src=x onerror=…>`, `<script>`, inline handlers); the schema then keeps only the nodes / marks / attributes it
+  knows — event-handler attributes, `<script>` and unknown elements / attributes are dropped. Markdown is parsed with raw
+  HTML off.
+- **Link targets are allow-listed.** A link keeps only an `http:` / `https:` / `mailto:` / `tel:` URL, a relative URL
+  or a `#fragment` — from HTML, Markdown, the insert-link prompt and a JSON value alike. Anything else
+  (`javascript:`, `data:`, `vbscript:`, …) is not linked (the text stays) and is never rendered as an `href`, so a
+  click in `readonly` / `view-mode="preview"` can't run it.
+- **The serialized output is not sanitized for other pages.** `getHTML()` / `value` / the `change` detail are the
+  editor's document, not a sanitizer's verdict: render stored editor HTML elsewhere through your own sanitizer
+  (e.g. DOMPurify) — on the server, or with `getValueFormatCallback` for the submitted value ([Forms](#forms)).
+- **Trusted configuration renders as markup**: icon strings (`icons`, `renderIconCallback`), `custom-styles`, a
+  plugin's `toDOM` and a `render*Callback` result are the app's own code — never fill them from user input.
 
 ## Responsive rules
 

@@ -17,7 +17,7 @@ import type {
 } from '@keenmate/web-components-core/actions';
 import type { Command, EditorState } from 'prosemirror-state';
 import type { SerializationFormat } from './engine/serialization';
-import type { EditorLabelsView, LabelResolver } from './labels';
+import type { EditorLabelsView } from './labels';
 import type { EditorViewMode } from './web-component';
 
 // ============================================================================
@@ -109,14 +109,12 @@ export interface EditorRenderContext {
   readonly isDisabled: boolean;
 }
 
-/** What every engine-built ctx inherits: the component context + `label` + the render state ({@link EditorRenderContext}). */
-export interface EditorLabelContext extends EditorComponentContext, EditorRenderContext {
-  /**
-   * Resolve a UI string through the element's `labels` (non-enumerable):
-   * `ctx.label('labels.words', { ctx: { count: 3 } })`. See `src/labels.ts` for the keys.
-   */
-  readonly label: LabelResolver;
-}
+/**
+ * What every engine-built ctx inherits: the component context + the render state ({@link EditorRenderContext}).
+ * UI strings: `ctx.labels.text('labels.words', { ctx: { count: 3 } })`; a plugin's own key with its English
+ * default: `ctx.labels.text('labels.matches', { ctx: { count } }, { fallback: 'Matches: {ctx.count}' })`.
+ */
+export interface EditorLabelContext extends EditorComponentContext, EditorRenderContext {}
 
 /**
  * The ctx of command predicates (`CommandSpec.getIsToggledCallback` /
