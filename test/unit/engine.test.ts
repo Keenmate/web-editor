@@ -19,7 +19,7 @@ describe('EditorEngine', () => {
     engine.destroy();
   });
 
-  it('a throwing event handler is logged and skipped — the other handlers still run (core notifyListeners)', () => {
+  it('a throwing event handler is logged and skipped — the other handlers still run (core dispatchToListeners)', () => {
     const engine = new EditorEngine(mount());
     const errors: unknown[] = [];
     const original = console.error;

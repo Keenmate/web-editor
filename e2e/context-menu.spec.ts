@@ -120,10 +120,10 @@ test.describe('context menu', () => {
         await expect(menu(page)).toHaveCSS('background-color', 'rgb(4, 5, 6)');
     });
 
-    test('data-theme="dark" gets a dark menu (color-scheme: dark → core light-dark() defaults)', async ({ page }) => {
+    test('data-theme="dark" gets a dark menu (color-scheme: dark → core light-dark() defaults: contract #1e293b)', async ({ page }) => {
         await editor(page).evaluate((el) => el.setAttribute('data-theme', 'dark'));
         await openMenu(page);
-        await expect(menu(page)).toHaveCSS('background-color', 'rgb(43, 43, 43)');
+        await expect(menu(page)).toHaveCSS('background-color', 'rgb(30, 41, 59)');
     });
 
     test('--we-context-menu-hover-color colours the hovered item text (unset → unchanged)', async ({ page }) => {

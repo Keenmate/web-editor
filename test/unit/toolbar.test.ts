@@ -192,7 +192,7 @@ describe('<km-editor> status bar', () => {
     expect(node?.textContent).toBe('CUSTOM');
   });
 
-  it('item icons follow core renderIcon: markup raw, a built-in name a --base-icon mask, a class list an icon-font <i>, else text; no icon → the text', async () => {
+  it('item icons follow core renderIcon: markup raw, a built-in name a km-icon mask (--_km-icon-<name>), a class list an icon-font <i>, else text; no icon → the text', async () => {
     const el = await mount({ value: 'x' });
     const p = definePlugin({
       name: 'icons',
@@ -214,7 +214,7 @@ describe('<km-editor> status bar', () => {
     el.plugins = [...defaultPlugins(), p];
     await el.whenSettled();
     expect(cmd(el, 'i:emoji').textContent).toBe('🚀');
-    expect(cmd(el, 'i:name').querySelector('.km-icon')?.getAttribute('style')).toContain('--base-icon-settings');
+    expect(cmd(el, 'i:name').querySelector('.km-icon')?.getAttribute('style')).toContain('--_km-icon: var(--_km-icon-settings)');
     expect(cmd(el, 'i:font').querySelector('i')?.className).toBe('we__icon fa-solid fa-star');
     expect(cmd(el, 'i:svg').querySelector('svg circle')).not.toBeNull();
     expect(cmd(el, 'i:none').textContent).toBe('Plain');

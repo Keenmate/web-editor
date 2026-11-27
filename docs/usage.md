@@ -316,7 +316,7 @@ editor.beforeActionCallback = ({ action }) => (action === 'insert-image' ? false
 markup (starts with `<` — an `<svg>`, an `<img>`) is inserted as-is; then the icon **maps by name** — the element's
 **`icons`** (`{ bold: 'fa-solid fa-bold' }`, property or JSON attribute), then the page-wide flat
 `window.components.icons` (`'km-editor.<name>'` before `'<name>'`); a core built-in name (`'check'`, `'close'`,
-`'settings'`, `'delete'`, … — core `BUILT_IN_ICON_NAMES`) is a glyph masked from the `--base-icon-<name>` token in
+`'settings'`, `'delete'`, … — core `BUILT_IN_ICON_NAMES`) is a glyph masked from the `--base-icon-<name>` token (core draws the contract glyph without it) in
 `currentColor` (no hook sees it); then the element's own **`renderIconCallback(name, ctx)`** (property only), then the
 page-wide `window.components.renderIconCallback` — each returns markup, `''` = no icon, `null` / `undefined` = not
 mine (`ctx` = `{ component: 'km-editor', element, prefix: 'we', item }`); then **the editor's own icons**

@@ -478,7 +478,7 @@
               "name": "events",
               "readonly": true,
               "default": "new EventEmitter<EngineEventMap>(() => this.#options.host?.element ?? null)",
-              "description": "The engine events. A throwing handler is logged against the host element (core `notifyListeners`) and skipped."
+              "description": "The engine events. A throwing handler is logged against the host element (core `dispatchToListeners`) and skipped."
             },
             {
               "kind": "field",
@@ -538,7 +538,7 @@
               "type": {
                 "text": "EditorView"
               },
-              "default": "new EditorView(mount, { state, editable: () => this.isEditable(), attributes: () => this.#surfaceAttributes(), ...readOnlyKeyboardProps, dispatchTransaction: (tr) => { const newState = this.view.state.apply(tr); this.view.updateState(newState); this.#keepInactive(); this.events.emit('transaction', { tr, engine: this }); if (tr.docChanged) this.events.emit('change', this); if (tr.selectionSet || tr.docChanged) this.events.emit('selection-change', this); }, })"
+              "default": "new EditorView(mount, { state, editable: () => this.isEditable(), attributes: () => this.#surfaceAttributes(), ...readOnlyKeyboardProps, dispatchTransaction: (tr) => { const newState = this.view.state.apply(tr); this.view.updateState(newState); this.#keepInactive(); this.events.dispatch('transaction', { tr, engine: this }); if (tr.docChanged) this.events.dispatch('change', this); if (tr.selectionSet || tr.docChanged) this.events.dispatch('selection-change', this); }, })"
             },
             {
               "kind": "field",
@@ -889,7 +889,7 @@
             },
             {
               "kind": "method",
-              "name": "emit",
+              "name": "dispatch",
               "return": {
                 "type": {
                   "text": "void"

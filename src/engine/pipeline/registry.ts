@@ -16,7 +16,7 @@
  * progress UI). The engine stays headless — the host provides the modal UI and
  * the lock implementation through the injected deps.
  */
-import { notifyListeners } from '@keenmate/web-components-core';
+import { dispatchToListeners } from '@keenmate/web-components-core';
 import { confirmText, dialogLabels } from '../../dialogs';
 import type { LabelResolver } from '../../labels';
 import { PendingGate, runStages, runStagesSync, type RunResult } from './runner';
@@ -104,12 +104,12 @@ export class PipelineRegistry {
     return () => this.#anyListeners.delete(listener);
   }
 
-  /** Deliver a run event (core `notifyListeners`: a throwing listener is logged and skipped, the rest still hear it). */
+  /** Deliver a run event (core `dispatchToListeners`: a throwing listener is logged and skipped, the rest still hear it). */
   #dispatch(name: string, event: PipelineEvent): void {
     const log = { source: this.#deps.getLogSource?.() ?? null, category: 'UI', coreCategory: 'ELEMENT' as const, message: `pipeline "${name}" listener threw` };
     const listeners = this.#listeners.get(name);
-    if (listeners?.size) notifyListeners(listeners, event, log);
-    if (this.#anyListeners.size) notifyListeners([...this.#anyListeners].map((fn) => (e: PipelineEvent) => fn(name, e)), event, log);
+    if (listeners?.size) dispatchToListeners(listeners, event, log);
+    if (this.#anyListeners.size) dispatchToListeners([...this.#anyListeners].map((fn) => (e: PipelineEvent) => fn(name, e)), event, log);
   }
 
   /** The doc write port handed to every stage of an engine-run pipeline. */

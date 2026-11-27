@@ -52,7 +52,7 @@ export interface ActionHostOptions {
   /** The element's `beforeActionCallback` (read per activation). */
   getBeforeActionCallback?: () => ((detail: EditorActionEventDetail) => unknown) | null | undefined;
   /** Fire the `action` event + `onAction` twin (the element's `emit`). */
-  emitAction?: (detail: EditorActionEventDetail) => void;
+  dispatchAction?: (detail: EditorActionEventDetail) => void;
 }
 
 /** Bind the action layer to an engine (and, inside `<km-editor>`, to the element's hook + event). */
@@ -77,7 +77,7 @@ export function createActionHost(opts: ActionHostOptions): ActionSurfaceHost {
       return runAction<EditorActionContext, EditorAction>({
         detail,
         beforeActionCallback: opts.getBeforeActionCallback?.(),
-        emitAction: (d) => opts.emitAction?.(d),
+        dispatchAction: (d) => opts.dispatchAction?.(d),
         runBuiltIn: (d) => {
           if (d.action !== 'custom') engine.commands.run(d.action);
         },

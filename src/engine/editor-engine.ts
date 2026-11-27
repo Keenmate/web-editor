@@ -183,7 +183,7 @@ export interface EngineEventMap {
 export class EditorEngine {
   readonly schema: Schema;
   readonly commands: CommandRegistry;
-  /** The engine events. A throwing handler is logged against the host element (core `notifyListeners`) and skipped. */
+  /** The engine events. A throwing handler is logged against the host element (core `dispatchToListeners`) and skipped. */
   readonly events = new EventEmitter<EngineEventMap>(() => this.#options.host?.element ?? null);
   /** Assembled presenter lists (core + plugin), consumed by the chrome. */
   readonly toolbarGroups: ToolGroup[];

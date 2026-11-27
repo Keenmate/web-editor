@@ -10,10 +10,33 @@ The first release — nothing has been published to npm before it. Everything be
 BREAKING entries record changes made during development and only matter to code written against an unpublished
 build (a `file:` link or a git checkout).
 
+### Changed — core ^1.0.0-rc27: renamed verbs; built-in icons draw without base-css-variables (2026-11-27)
+
+- `@keenmate/web-components-core` → `^1.0.0-rc27`. Built-in icon names (`'settings'`, `'check'`, …) now draw on a
+  page without `base-css-variables` (core's `ICON_CSS` carries the contract glyphs; a page `--base-icon-<name>` still
+  wins); the icon span's inline style is `--_km-icon: var(--_km-icon-<name>)`. The editor's own `EDITOR_ICONS` are
+  editor names, not built-in fallbacks — unchanged.
+- Without `base-css-variables`, the context menu / sheet / drawer chrome falls back to the contract's slate colours
+  (core rc27): e.g. the `data-theme="dark"` menu background is `#1e293b` (was `#2b2b2b`). Pages loading
+  `base-variables.css` see no change.
+- Internal: core's renamed verbs — `notifyListeners` → `dispatchToListeners` (engine + pipeline events), `runAction`
+  option `emitAction` → `dispatchAction` (the action host's own option follows). No behaviour change.
+
+### Internal — devkit 1.0.0-rc15 (2026-11-27)
+
+- **`@keenmate/web-components-devkit` `^1.0.0-rc15`**: `kmwc.examples.canonicalOrigin`
+  (`https://examples.web-editor.keenmate.dev`, link-preview URLs), `social.png` (`og:image` / `twitter:image` on every
+  example page), synced Makefile (`image-logs` / `image-push`, registry image) and CLAUDE.md block.
+
 ### Changed — BREAKING (renames, no aliases) — internal verbs per rulebook D-NC-30 (2026-11-25)
 
 - `EventEmitter.emit(event, payload)` → `EventEmitter.dispatch(event, payload)` (also on `engine.events`): firing an
   event is `dispatch*`, never `emit*` (C-NC-16). Same behaviour.
+- Internal: private methods follow the same verbs (`#reconcileEditable`, `#reconcileCustomStyles`,
+  `#reconcileChromeState`, `#reconcileFormInput`, `#reconcileSurfaceName`, `#renderLayout`, pipeline
+  `processContributions`, `installPluginSet`, `reconcileDelay`). `src/dev/` is gone: the pipeline lab and playground
+  scripts live beside their pages at the root (`examples-pipelines-*.ts`, `examples-playground.ts` / `.css`), outside
+  the package build.
 
 ### Internal — leftovers core now covers removed; output scroll kept across a move (core 1.0.0-rc26, 2026-11-24)
 
@@ -26,10 +49,10 @@ build (a `file:` link or a git checkout).
 - **Fixed:** the split view's output panel keeps its scroll position across a DOM move (core
   `keepScrollAcrossMove`, rulebook C-CA-31) — before, a move kept the panel but reset it to the top. New e2e.
 
-### Changed — engine events delivered by core `notifyListeners` (core 1.0.0-rc26, Q14, 2026-11-24)
+### Changed — engine events delivered by core `dispatchToListeners` (was `notifyListeners`; core 1.0.0-rc26, Q14, 2026-11-24)
 
 - `engine.events` (`EventEmitter`) and the pipeline run events (`engine.pipelines.on()` / `onAny()`) deliver through
-  core `notifyListeners`: a throwing handler is logged (the host element's `UI` logger; core's logger for a
+  core `dispatchToListeners`: a throwing handler is logged (the host element's `UI` logger; core's logger for a
   standalone engine) and skipped — the other handlers still run, and the transaction / run that emitted goes on
   (before, the throw escaped into `dispatchTransaction` / the pipeline run and starved the later handlers). Same
   public API (`on` / `off` / `dispatch` / `clear`; `EventEmitter` takes an optional log-source getter). Unit tests.

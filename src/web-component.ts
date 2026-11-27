@@ -542,7 +542,7 @@ export class KmEditorElement extends BlissElement<EditorEventMap, EditorControll
         element: this, // item icons: core renderIcon asks this element's renderIconCallback
         getBeforeActionCallback: () =>
           this.config.beforeActionCallback as ((detail: EditorActionEventDetail) => unknown) | null,
-        emitAction: (detail) => this.emit('action', detail),
+        dispatchAction: (detail) => this.emit('action', detail),
       }),
       // `menu-presentation` / `menu-side` (effective config), read at every open.
       getMenuPresentation: () => getMenuPresentationOptions(this.config),

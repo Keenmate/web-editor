@@ -2,12 +2,12 @@
  * Minimal typed event bus. Modules communicate through the engine's emitter
  * rather than calling each other directly.
  *
- * Delivery is core `notifyListeners`: a throwing handler is logged (the hosting
+ * Delivery is core `dispatchToListeners`: a throwing handler is logged (the hosting
  * element's `UI` logger; core's `ELEMENT` logger without one) and skipped, so one
  * bad subscriber can't keep the others from hearing the event; a handler may
  * unsubscribe itself (or another) while being notified.
  */
-import { notifyListeners } from '@keenmate/web-components-core';
+import { dispatchToListeners } from '@keenmate/web-components-core';
 
 export type Handler<T> = (payload: T) => void;
 
@@ -33,7 +33,7 @@ export class EventEmitter<Events extends Record<string, any>> {
   dispatch<K extends keyof Events>(event: K, payload: Events[K]): void {
     const handlers = this.handlers[event];
     if (!handlers?.size) return;
-    notifyListeners(handlers, payload, {
+    dispatchToListeners(handlers, payload, {
       source: this.getLogSource?.() ?? null,
       category: 'UI',
       coreCategory: 'ELEMENT',
