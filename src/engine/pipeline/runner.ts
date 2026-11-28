@@ -180,13 +180,13 @@ export interface DeferredRunnerDeps {
   /** Host modal bridge passed to interactive stages. */
   ui: InteractionHost;
   /** Status transitions (drive scoped spinners / error UI). */
-  statusCallback: (status: RunStatus) => void;
+  onStatus: (status: RunStatus) => void;
   /** A completed, non-stale run's merged context. */
-  resultCallback: (context: PipelineContext) => void;
+  onResult: (context: PipelineContext) => void;
   /** Fired when a run begins (post-debounce), before any stage — reset step UI. */
-  startCallback?: (generation: number) => void;
+  onStart?: (generation: number) => void;
   /** Per-stage transitions for step-level visualization. */
-  stageCallback?: StageReporter;
+  onStage?: StageReporter;
 }
 
 /**
@@ -211,7 +211,7 @@ export class DeferredRunner {
       // A superseded run never gets here (core drops it); an abort is never an error.
       errorCallback: (error) => {
         this.gate?.stop();
-        this.deps.statusCallback({ phase: 'error', error });
+        this.deps.onStatus({ phase: 'error', error });
       },
     });
   }
@@ -222,11 +222,11 @@ export class DeferredRunner {
       (signal) => this.runOnce(signal),
       (result) => {
         if (result.isHalted) {
-          this.deps.statusCallback({ phase: 'halted', reason: result.reason });
+          this.deps.onStatus({ phase: 'halted', reason: result.reason });
           return;
         }
-        this.deps.resultCallback(result.context);
-        this.deps.statusCallback({ phase: 'ready' });
+        this.deps.onResult(result.context);
+        this.deps.onStatus({ phase: 'ready' });
       }
     );
   }
@@ -235,13 +235,13 @@ export class DeferredRunner {
     // The previous run was aborted by the runner (its fetches / dialog close); retire its gate.
     this.gate?.stop();
     const generation = ++this.generation;
-    this.deps.startCallback?.(generation);
+    this.deps.onStart?.(generation);
 
     // Defer the pending indicator: only show it if the run is still the latest
     // and still working (not waiting on a dialog) when the threshold fires.
     const gate = new PendingGate(
       this.pipeline.policy?.thresholdMs ?? 200,
-      (status) => this.deps.statusCallback(status),
+      (status) => this.deps.onStatus(status),
       () => generation === this.generation && !signal.aborted
     );
     this.gate = gate;
@@ -251,7 +251,7 @@ export class DeferredRunner {
         this.pipeline,
         this.deps.getContext(),
         { signal, ui: gate.wrap(this.deps.ui), generation },
-        this.deps.stageCallback
+        this.deps.onStage
       );
     } finally {
       gate.stop();

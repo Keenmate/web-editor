@@ -23,14 +23,11 @@ build (a `file:` link or a git checkout).
 - Docs: `docs/usage.md` → **Security** (what the editor guarantees; the serialized output is still the app's to
   sanitize before rendering it elsewhere), linked from the README.
 
-### Changed — BREAKING (renames, no aliases) — one label shape, `*Callback` runner hooks, `isHalted` (2026-11-27)
+### Changed — BREAKING (renames, no aliases) — one label shape, `isHalted` (2026-11-27)
 
 - BREAKING: callback ctx `ctx.label(key, params, fallback)` and pipeline stage `rt.label(…)` are gone — one shape,
   core's `LabelsView`: `ctx.labels.text(key, params, { fallback })` / `rt.labels?.text(…)` (`StageServices.labels`).
   The plugin builder ctx (`commands: ({ schema, label })`) and `engine.label()` keep the resolver form.
-- BREAKING: `DeferredRunnerDeps` hooks follow the `*Callback` rule (D-NC-26; `on*` is for event twins):
-  `onStatus` → `statusCallback`, `onResult` → `resultCallback`, `onStart` → `startCallback`, `onStage` →
-  `stageCallback`.
 - BREAKING: `RunResult.halted` → `RunResult.isHalted` (`runStages()` / `runStagesSync()`; boolean naming rule).
 
 ### Internal — base-css-variables contract check (2026-11-27)

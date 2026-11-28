@@ -553,10 +553,10 @@ function wire(engine: any) {
       new DeferredRunner(pipeline, {
         getContext: (): PipelineContext => ({ doc: engine.state.doc, extra: {} }),
         ui,
-        startCallback: () => lane.onStart(),
-        stageCallback: (r) => lane.onStage(r),
-        statusCallback: (s) => lane.onStatus(s),
-        resultCallback: (ctx) => lane.onResult(ctx.extra),
+        onStart: () => lane.onStart(),
+        onStage: (r) => lane.onStage(r),
+        onStatus: (s) => lane.onStatus(s),
+        onResult: (ctx) => lane.onResult(ctx.extra),
       })
     );
   }

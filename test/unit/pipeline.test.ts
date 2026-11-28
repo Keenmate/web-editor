@@ -116,8 +116,8 @@ describe('DeferredRunner', () => {
     const runner = new DeferredRunner(pipeline, {
       getContext: () => ({ doc: doc(), extra: {} }),
       ui: noopUi,
-      statusCallback: (s) => statuses.push(s),
-      resultCallback: (c) => results.push(c),
+      onStatus: (s) => statuses.push(s),
+      onResult: (c) => results.push(c),
     });
     return { runner, statuses, results };
   };
@@ -175,7 +175,7 @@ describe('DeferredRunner', () => {
     };
     const statuses: RunStatus[] = [];
     const runner = new DeferredRunner(pipeline, {
-      getContext: () => ({ doc: null, extra: {} }), ui, statusCallback: (s) => statuses.push(s), resultCallback: () => {},
+      getContext: () => ({ doc: null, extra: {} }), ui, onStatus: (s) => statuses.push(s), onResult: () => {},
     });
     const phases = () => statuses.map((s) => s.phase);
     runner.schedule();
