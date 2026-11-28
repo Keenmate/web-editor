@@ -10,6 +10,11 @@ The first release — nothing has been published to npm before it. Everything be
 BREAKING entries record changes made during development and only matter to code written against an unpublished
 build (a `file:` link or a git checkout).
 
+### Added — `renderLoadingCallback` ctx gets `labels` / `isReadonly` / `isDisabled` (core 1.0.0-rc28) (2026-11-28)
+- The loader hook (instance and page-wide `window.components.renderLoadingCallback`) now receives the same render state as
+  every other render callback: `ctx.labels.text(key)` / `.html(key)`, `ctx.isReadonly`, `ctx.isDisabled` (the effective
+  state). Core `renderLoader()` requires them (core decision 7 of the final audit).
+
 ### Internal — core 1.0.0-rc28 option renames (rulebook D-NC-26 revised) (2026-11-28)
 - Core option fields renamed in core rc28 (`on*` = an event, `*Callback` = the component relies on it): `createAsyncRunner` `onError`, floating-toolbar `anchor` `onPlaced`, context menu `openMenu` `onClose`, output-format tabs `createRovingFocus` `onFocusItem`. No behaviour change.
 

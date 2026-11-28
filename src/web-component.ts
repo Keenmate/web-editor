@@ -571,7 +571,13 @@ export class KmEditorElement extends BlissElement<EditorEventMap, EditorControll
     if (isPending && !this.#removeLoader) {
       const label = this.#label('ariaLabels.loading');
       slot.hidden = false;
-      this.#removeLoader = renderLoader(this, slot, 'pipeline', { prefix: 'we', label });
+      this.#removeLoader = renderLoader(this, slot, 'pipeline', {
+        prefix: 'we',
+        label,
+        labels: this.#labels.labels,
+        isReadonly: this.#isReadonlyForCallbacks(),
+        isDisabled: this.isEffectivelyDisabled,
+      });
     } else if (!isPending && this.#removeLoader) {
       this.#removeLoader();
       this.#removeLoader = undefined;
