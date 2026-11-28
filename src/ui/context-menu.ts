@@ -126,7 +126,7 @@ export class ContextMenu {
       defaults: (item) => commandDefaults(registry, item, host.label, 'menu'),
       runAction: (item, { triggerElement, sourceEvent }) =>
         host.activate(item, 'context-menu', sourceEvent, triggerElement),
-      closeCallback: () => {
+      onClose: () => {
         if (this.#menu === menu) this.#menu = null;
       },
     });

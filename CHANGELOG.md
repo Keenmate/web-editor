@@ -10,6 +10,9 @@ The first release — nothing has been published to npm before it. Everything be
 BREAKING entries record changes made during development and only matter to code written against an unpublished
 build (a `file:` link or a git checkout).
 
+### Internal — core 1.0.0-rc28 option renames (rulebook D-NC-26 revised) (2026-11-28)
+- Core option fields renamed in core rc28 (`on*` = an event, `*Callback` = the component relies on it): `createAsyncRunner` `onError`, floating-toolbar `anchor` `onPlaced`, context menu `openMenu` `onClose`, output-format tabs `createRovingFocus` `onFocusItem`. No behaviour change.
+
 ### Security — inert HTML import, link protocol allow-list (2026-11-27)
 
 - **Fixed (XSS):** HTML loaded through `value` / `setValue(…, 'html')` / the engine `html` option / `setHTML()` was
