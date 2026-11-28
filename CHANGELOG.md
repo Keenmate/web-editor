@@ -36,8 +36,9 @@ build (a `file:` link or a git checkout).
 ### Internal — base-css-variables contract check (2026-11-27)
 
 - `npm run check:contract` (`base-contract-check src`, run by `build`; devDependency `@keenmate/base-css-variables`
-  `^2.2.0`), like the other components. Its two findings fixed at the root: the `--we-font-family` fallback is the
-  contract's font stack (was `system-ui, -apple-system, sans-serif`), and `--we-selected-cell-bg` falls back through
+  `^2.2.0`), like the other components. Its two findings: the `--we-font-family` fallback is `inherit` (was
+  `system-ui, -apple-system, sans-serif`): standalone the editor takes the page font, like the other components and
+  core, allowed in `contract-check.json`; and `--we-selected-cell-bg` falls back through
   `--base-primary-bg-subtle` (the contract's alias of `--base-selected-bg`) before its own tint — added to
   `component-variables.manifest.json`.
 - `component-variables.manifest.json` note + `src/css/variables.css` header: base-css-variables `2.2` (was "2.0").

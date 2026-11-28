@@ -22,7 +22,7 @@
   --we-radius: 6px;
   --we-gap: 16px;
   --we-min-height: 160px;
-  --we-font-family: var(--base-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  --we-font-family: var(--base-font-family, inherit);
 
   /* ==========================================================================
      COLORS
