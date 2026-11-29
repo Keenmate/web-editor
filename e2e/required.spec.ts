@@ -1,4 +1,4 @@
-import { test, expect, load, pm, editor, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, editor, type Page } from './fixtures';
 
 /**
  * `required` through core validity (SPEC §6.6, rulebook C-CA-41). Fixture: test/required.html.
@@ -16,10 +16,10 @@ async function validity(page: Page, id = 'subject'): Promise<Validity> {
     });
 }
 
-const submits = (page: Page) => page.evaluate(() => (window as any).submits as number);
+const submits = (page: Page) => page.evaluate(() => (window as any).fixture.submits as number);
 
 test.describe('required', () => {
-    test.beforeEach(async ({ page }) => load(page, 'required.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'required'));
 
     test('empty → valueMissing with errors.required, checkValidity() false, submit blocked', async ({ page }) => {
         expect(await validity(page)).toEqual({ valueMissing: true, valid: false, message: 'This field is required.' });

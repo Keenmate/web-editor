@@ -1,4 +1,4 @@
-import { test, expect, load, editor, pm, selectText, type Locator, type Page } from './fixtures';
+import { test, expect, loadFixture, editor, pm, selectText, type Locator, type Page } from './fixtures';
 
 // Dark mode (rulebook color-scheme.md → "Testing strategy"): the editor follows the
 // page signal core mirrors as `data-context-theme`, a per-instance `data-theme` wins
@@ -65,7 +65,7 @@ const setOn = (page: Page, selector: string, name: string, value: string) =>
     page.evaluate(([s, n, v]) => document.querySelector(s!)!.setAttribute(n!, v!), [selector, name, value]);
 
 test.describe('dark mode — signals', () => {
-    test.beforeEach(async ({ page }) => load(page, 'dark-mode.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'dark-mode'));
 
     test('no signal, page color-scheme unset → light', async ({ page }) => {
         await expectScheme(page, 'light');
@@ -104,9 +104,9 @@ test.describe('dark mode — signals', () => {
     });
 
     test('setThemeMode("dark") → dark; "auto" → back to the page', async ({ page }) => {
-        await page.evaluate(() => (window as any).setThemeMode('dark'));
+        await page.evaluate(() => (window as any).fixture.setThemeMode('dark'));
         await expectScheme(page, 'dark');
-        await page.evaluate(() => (window as any).setThemeMode('auto'));
+        await page.evaluate(() => (window as any).fixture.setThemeMode('auto'));
         await expectScheme(page, 'light');
     });
 
@@ -134,7 +134,7 @@ test.describe('dark mode — signals', () => {
 });
 
 test.describe('dark mode — contrast', () => {
-    test.beforeEach(async ({ page }) => load(page, 'dark-mode.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'dark-mode'));
 
     for (const scheme of ['light', 'dark'] as const) {
         test(`${scheme}: document, chrome and content meet WCAG contrast`, async ({ page }) => {
@@ -164,7 +164,7 @@ test.describe('dark mode — contrast', () => {
 
 test.describe('dark mode — floating layers in a dark editor on a light page', () => {
     test.beforeEach(async ({ page }) => {
-        await load(page, 'dark-mode.html', { flag: 'fixtureReady' });
+        await loadFixture(page, 'dark-mode');
         await editor(page).evaluate((el) => el.setAttribute('data-theme', 'dark'));
         await expectScheme(page, 'dark');
     });
@@ -191,7 +191,7 @@ test.describe('dark mode — floating layers in a dark editor on a light page', 
 
 test.describe('dark mode — the selection toolbar on a light page', () => {
     test('stays a dark pill (tooltip tokens) with readable commands', async ({ page }) => {
-        await load(page, 'dark-mode.html', { flag: 'fixtureReady' });
+        await loadFixture(page, 'dark-mode');
         await selectText(page, 'plain');
         const bar = editor(page).locator('.we-selection-toolbar .we-command-bar');
         await expect(bar).toBeVisible();

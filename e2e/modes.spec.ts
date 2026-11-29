@@ -1,4 +1,4 @@
-import { test, expect, load, pm, editor, markdown, selectText, caretAfter, logLines, clearLog, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, editor, markdown, selectText, caretAfter, logLines, clearLog, type Page } from './fixtures';
 
 // View modes: edit / split / preview / inline (assigning is silent — no `view-mode-change`; setViewMode() /
 // the view-mode toolbar items fire it); split output is
@@ -11,7 +11,7 @@ const root = (page: Page) => page.locator('km-editor#subject .we-root');
 const output = (page: Page) => page.locator('km-editor#subject .we-output-pre');
 
 test.describe('modes', () => {
-    test.beforeEach(async ({ page }) => load(page, 'modes.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'modes'));
 
     test('default mode is edit, no output panel', async ({ page }) => {
         // Core reflects explicit values only — an untouched default leaves no attribute.

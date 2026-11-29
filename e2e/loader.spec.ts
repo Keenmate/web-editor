@@ -1,4 +1,4 @@
-import { test, expect, load, type Page } from './fixtures';
+import { test, expect, loadFixture, type Page } from './fixtures';
 
 // Pending loader = core renderLoader() (SPEC §12.14): default `.we__loader`, the page-wide
 // window.components.renderLoadingCallback, the instance renderLoadingCallback (wins).
@@ -8,12 +8,12 @@ const slot = (page: Page) => page.locator('#subject .we-pending');
 
 test.describe('pending loader', () => {
     test.beforeEach(async ({ page }) => {
-        await load(page, 'loader.html', { flag: 'loaderReady' });
+        await loadFixture(page, 'loader');
     });
 
     test('default loader: role=status + aria-label, drawn from --we-loader-* tokens; removed when settled', async ({ page }) => {
         await expect(slot(page)).toBeHidden();
-        await page.evaluate(() => (window as any).runSlow());
+        await page.evaluate(() => (window as any).fixture.runSlow());
         await expect(slot(page)).toBeVisible();
         await expect(slot(page)).toHaveAttribute('role', 'status');
         await expect(slot(page)).toHaveAttribute('aria-label', 'Loading…');
@@ -25,7 +25,7 @@ test.describe('pending loader', () => {
         });
         expect(css.mask).toContain('data:image/svg+xml');
         expect(css.anim).toBe('we-loader-spin');
-        await page.evaluate(() => (window as any).releaseSlow());
+        await page.evaluate(() => (window as any).fixture.releaseSlow());
         await expect(slot(page)).toBeHidden();
         await expect(slot(page)).not.toHaveAttribute('role', 'status');
         await expect(loader).toHaveCount(0);
@@ -34,7 +34,7 @@ test.describe('pending loader', () => {
     test('motion="none" + OS reduced motion do not stop the spin (core SPEC §12.16: a loader is an activity indicator)', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.evaluate(() => document.getElementById('subject')!.setAttribute('motion', 'none'));
-        await page.evaluate(() => (window as any).runSlow());
+        await page.evaluate(() => (window as any).fixture.runSlow());
         const loader = slot(page).locator('.we__loader');
         await expect(loader).toBeVisible();
         const anim = await loader.evaluate((n) => {
@@ -43,7 +43,7 @@ test.describe('pending loader', () => {
         });
         expect(anim.name).toBe('we-loader-spin');
         expect(anim.duration).toBeGreaterThan(0);
-        await page.evaluate(() => (window as any).releaseSlow());
+        await page.evaluate(() => (window as any).fixture.releaseSlow());
     });
 
     test('the page hook replaces the default; the instance hook beats the page hook', async ({ page }) => {
@@ -52,10 +52,10 @@ test.describe('pending loader', () => {
                 containerElement.insertAdjacentHTML('beforeend', `<i class="page-hook">${context}</i>`);
             };
         });
-        await page.evaluate(() => (window as any).runSlow());
+        await page.evaluate(() => (window as any).fixture.runSlow());
         await expect(slot(page).locator('.page-hook')).toHaveText('pipeline');
         await expect(slot(page).locator('.we__loader')).toHaveCount(0);
-        await page.evaluate(() => (window as any).releaseSlow());
+        await page.evaluate(() => (window as any).fixture.releaseSlow());
         await expect(slot(page).locator('.page-hook')).toHaveCount(0);
 
         await page.evaluate(() => {
@@ -63,22 +63,22 @@ test.describe('pending loader', () => {
                 containerElement.insertAdjacentHTML('beforeend', '<i class="instance-hook"></i>');
             };
         });
-        await page.evaluate(() => (window as any).runSlow());
+        await page.evaluate(() => (window as any).fixture.runSlow());
         await expect(slot(page).locator('.instance-hook')).toHaveCount(1);
         await expect(slot(page).locator('.page-hook')).toHaveCount(0);
-        await page.evaluate(() => (window as any).releaseSlow());
+        await page.evaluate(() => (window as any).fixture.releaseSlow());
         await expect(slot(page).locator('.instance-hook')).toHaveCount(0);
         await page.evaluate(() => ((window as any).components.renderLoadingCallback = undefined));
     });
 
     test('no loader while an interactive stage waits for the user; it shows once work runs again', async ({ page }) => {
-        await page.evaluate(() => (window as any).runAsk());
+        await page.evaluate(() => (window as any).fixture.runAsk());
         await page.waitForTimeout(300); // threshold is 0 — a working run would show the loader by now
         await expect(slot(page)).toBeHidden();
-        await page.evaluate(() => (window as any).answerDialog());
+        await page.evaluate(() => (window as any).fixture.answerDialog());
         await expect(slot(page)).toBeVisible(); // the upload stage is working
         await expect(slot(page).locator('.we__loader')).toBeVisible();
-        await page.evaluate(() => (window as any).releaseSlow());
+        await page.evaluate(() => (window as any).fixture.releaseSlow());
         await expect(slot(page)).toBeHidden();
     });
 });

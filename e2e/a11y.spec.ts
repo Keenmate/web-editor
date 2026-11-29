@@ -1,10 +1,10 @@
-import { test, expect, load, pm, editor, selectText, caretAfter, markdown, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, editor, selectText, caretAfter, markdown, type Page } from './fixtures';
 
 // Accessibility (docs/accessibility.md): the editing surface is a named WAI-ARIA textbox with its
 // read-only / disabled state. Fixture: test/a11y.html.
 
 test.describe('a11y — editing surface', () => {
-    test.beforeEach(async ({ page }) => load(page, 'a11y.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'a11y'));
 
     test('role="textbox" + aria-multiline, named by ariaLabels.editor by default', async ({ page }) => {
         const surface = pm(page);
@@ -96,7 +96,7 @@ const zone = (page: Page, id = 'subject') => page.locator(`km-editor#${id} .we-t
 const menu = (page: Page) => page.locator('km-editor#subject .we-context-menu');
 
 test.describe('a11y — keyboard openers', () => {
-    test.beforeEach(async ({ page }) => load(page, 'a11y.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'a11y'));
 
     test('Alt+F10 focuses the selection toolbar; arrows rove; Escape returns with the selection kept', async ({ page }) => {
         await selectText(page, 'words');
@@ -221,7 +221,7 @@ test.describe('a11y — keyboard openers', () => {
 });
 
 test.describe('a11y — split view tabs', () => {
-    test.beforeEach(async ({ page }) => load(page, 'a11y.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'a11y'));
 
     const tabs = (page: Page) => page.locator('km-editor#split .we-output-tabs');
     const tab = (page: Page, fmt: string) => tabs(page).locator(`[data-format="${fmt}"]`);
@@ -269,7 +269,7 @@ test.describe('a11y — split view tabs', () => {
 });
 
 test.describe('a11y — focus ring', () => {
-    test.beforeEach(async ({ page }) => load(page, 'a11y.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'a11y'));
 
     const outline = (loc: import('@playwright/test').Locator) =>
         loc.evaluate((el) => { const s = getComputedStyle(el); return `${s.outlineStyle} ${s.outlineColor}`; });
@@ -300,7 +300,7 @@ test.describe('a11y — focus ring', () => {
 });
 
 test.describe('a11y — announcements', () => {
-    test.beforeEach(async ({ page }) => load(page, 'a11y.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'a11y'));
 
     const region = (page: Page) => page.locator('[data-km-announcer="polite"]');
 

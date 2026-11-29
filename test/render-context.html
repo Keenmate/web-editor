@@ -12,9 +12,12 @@
     </form>
     <script type="module">
         import { defaultPlugins, definePlugin } from '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const show = (ctx) => `${ctx.labels.text('buttons.ok')}|${ctx.isReadonly}|${ctx.isDisabled}`;
-        window.rc = { calls: { status: 0, item: 0, command: 0, format: 0, styles: 0 } };
+        window.fixture.rc = { calls: { status: 0, item: 0, command: 0, format: 0, styles: 0 } };
 
         const probe = definePlugin({
             name: 'rc-probe',
@@ -23,7 +26,7 @@
                 run: () => true,
                 text: 'Noop',
                 icon: '✱',
-                getIsEnabledCallback: (ctx) => { window.rc.calls.command++; window.rc.command = show(ctx); return true; },
+                getIsEnabledCallback: (ctx) => { window.fixture.rc.calls.command++; window.fixture.rc.command = show(ctx); return true; },
             }],
             toolbarGroups: [{
                 id: 'rc',
@@ -33,11 +36,11 @@
                     {
                         action: 'custom',
                         id: 'rc-item',
-                        getTextCallback: (ctx) => { window.rc.calls.item++; return `item:${show(ctx)}`; },
+                        getTextCallback: (ctx) => { window.fixture.rc.calls.item++; return `item:${show(ctx)}`; },
                     },
                 ],
             }],
-            statusItems: [{ id: 'rc', render: (ctx) => { window.rc.calls.status++; return `status:${show(ctx)}`; } }],
+            statusItems: [{ id: 'rc', render: (ctx) => { window.fixture.rc.calls.status++; return `status:${show(ctx)}`; } }],
         });
 
         const el = document.createElement('km-editor');
@@ -46,10 +49,11 @@
         el.setAttribute('name', 'body');
         el.setAttribute('value', 'Some plain text here.');
         el.plugins = [...defaultPlugins(), probe];
-        el.getValueFormatCallback = (ctx) => { window.rc.calls.format++; return `format:${show(ctx)}:${ctx.value.trim()}`; };
-        el.getCustomStylesCallback = (ctx) => { window.rc.calls.styles++; window.rc.styles = show(ctx); return ''; };
+        el.getValueFormatCallback = (ctx) => { window.fixture.rc.calls.format++; return `format:${show(ctx)}:${ctx.value.trim()}`; };
+        el.getCustomStylesCallback = (ctx) => { window.fixture.rc.calls.styles++; window.fixture.rc.styles = show(ctx); return ''; };
         document.getElementById('fs').appendChild(el);
-        window.fixtureReady = true;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

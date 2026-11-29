@@ -1,4 +1,4 @@
-import { test, expect, load } from './fixtures';
+import { test, expect, loadFixture } from './fixtures';
 
 // Global registration: the element is defined once, `window.components['km-editor']`
 // publishes version / config / getInstances; importing twice is harmless; only the
@@ -6,7 +6,7 @@ import { test, expect, load } from './fixtures';
 // Fixture: test/registration.html.
 
 test.describe('registration', () => {
-    test.beforeEach(async ({ page }) => load(page, 'registration.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'registration'));
 
     test('km-editor is defined as KmEditorElement', async ({ page }) => {
         const out = await page.evaluate(async () => {

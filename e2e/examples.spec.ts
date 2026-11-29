@@ -1,39 +1,34 @@
-import { expect, test, type Page, modCap } from './fixtures';
+import { expect, test, type ConsoleMessageRecord, modCap } from './fixtures';
 
 // The examples site: the hub is rendered by the devkit kit (kmwc-* classes),
 // every page loads cleanly with the shared layout.
 const PAGES = ['examples-basic', 'examples-content', 'examples-plugins', 'examples-pipelines', 'examples-localization', 'examples-playground'];
 
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(String(error)));
-  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-  return errors;
+/** Uncaught page errors and console errors, from the base test's pageErrors / consoleMessages. */
+function getErrors(pageErrors: string[], consoleMessages: ConsoleMessageRecord[]): string[] {
+  return [...pageErrors, ...consoleMessages.filter((message) => message.type === 'error').map((message) => message.text)];
 }
 
-test('hub renders one card per registered page plus the version badge', async ({ page }) => {
-  const errors = trackErrors(page);
+test('hub renders one card per registered page plus the version badge', async ({ page, pageErrors, consoleMessages }) => {
   await page.goto('/');
   await expect(page.locator('.kmwc-index__card')).toHaveCount(PAGES.length);
   for (const name of PAGES) await expect(page.locator(`.kmwc-index__card[href="${name}.html"]`)).toHaveCount(1);
   await expect(page.locator('[data-kmwc-version]')).toHaveText(/^v\d/);
-  expect(errors).toEqual([]);
+  expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
 });
 
 for (const name of PAGES) {
-  test(`${name}.html opens without errors`, async ({ page }) => {
-    const errors = trackErrors(page);
+  test(`${name}.html opens without errors`, async ({ page, pageErrors, consoleMessages }) => {
     await page.goto(`/${name}.html`);
     await expect(page.locator('.container > header .back-link')).toHaveAttribute('href', 'index.html');
     await page.waitForFunction(() => !!customElements.get('km-editor'));
     // The page's editors render their ProseMirror document.
     await expect(page.locator('km-editor .ProseMirror').first()).toBeVisible();
-    expect(errors).toEqual([]);
+    expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
   });
 }
 
-test('examples-localization.html: every toggle changes the shown text', async ({ page, dialogs }) => {
-    const errors = trackErrors(page);
+test('examples-localization.html: every toggle changes the shown text', async ({ page, dialogs, pageErrors, consoleMessages }) => {
     await page.goto('/examples-localization.html');
     const out = (id: string) => page.locator(`#${id}`);
 
@@ -84,5 +79,5 @@ test('examples-localization.html: every toggle changes the shown text', async ({
     await expect(out('lo07-out')).toHaveText('3 slova / 13 znaků');
     await page.locator('input[name="lo07-words"][value="5"]').check();
     await expect(out('lo07-out')).toHaveText('5 slov / 23 znaků');
-    expect(errors).toEqual([]);
+    expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
 });

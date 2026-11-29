@@ -17,8 +17,12 @@
     <script type="module">
         import '/src/index.ts';
         import { setThemeMode } from '@keenmate/web-components-core';
-        window.setThemeMode = setThemeMode;
-        window.fixtureReady = true;
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
+        window.fixture.setThemeMode = setThemeMode;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

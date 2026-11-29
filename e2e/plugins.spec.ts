@@ -1,4 +1,4 @@
-import { test, expect, load, pm, call, markdown, selectText, toolbarButton, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, call, markdown, selectText, toolbarButton, type Page } from './fixtures';
 
 // Plugins: a custom mark plugin (toolbar button, keymap, md / html serialization,
 // status item); `plugins = []` drops link / image / table; removeToolbarGroups;
@@ -10,7 +10,7 @@ const groups = (page: Page, id: string) =>
         .evaluateAll((gs) => gs.map((g) => (g as HTMLElement).dataset.group));
 
 test.describe('plugins', () => {
-    test.beforeEach(async ({ page }) => load(page, 'plugins.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'plugins'));
 
     test('custom plugin: toolbar button applies the mark; md / html / json serialize it', async ({ page }) => {
         await selectText(page, 'plain', 'custom');
@@ -84,7 +84,7 @@ test.describe('plugins', () => {
     test('a plugin node without a markdown serializer throws at assembly', async ({ page }) => {
         const msg = await page.evaluate(() => {
             const w = window as any;
-            const bad = w.definePlugin({
+            const bad = w.fixture.definePlugin({
                 name: 'bad',
                 nodes: { widget: { group: 'block', atom: true, toDOM: () => ['div', { class: 'w' }], parseDOM: [{ tag: 'div.w' }] } },
             });
@@ -101,7 +101,7 @@ test.describe('plugins', () => {
     test('a plugin set that fails to assemble leaves the editor (and its content) intact', async ({ page }) => {
         await page.evaluate(() => {
             const w = window as any;
-            const bad = w.definePlugin({ name: 'bad', nodes: { widget: { group: 'block', atom: true, toDOM: () => ['div'] } } });
+            const bad = w.fixture.definePlugin({ name: 'bad', nodes: { widget: { group: 'block', atom: true, toDOM: () => ['div'] } } });
             try {
                 (document.getElementById('bare') as any).plugins = [bad];
             } catch {
@@ -122,7 +122,7 @@ test.describe('plugins', () => {
         expect(await markdown(page, 'bare')).toBe('core only!');
         const msg = await page.evaluate(() => {
             const w = window as any;
-            const bad = w.definePlugin({ name: 'bad-setup', setup: () => { throw new Error('setup boom'); } });
+            const bad = w.fixture.definePlugin({ name: 'bad-setup', setup: () => { throw new Error('setup boom'); } });
             try {
                 (document.getElementById('bare') as any).plugins = [bad];
                 return 'no throw';

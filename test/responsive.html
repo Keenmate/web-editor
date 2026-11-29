@@ -13,13 +13,17 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
         // Page map, device axis: desktop/tablet → toolbar 'bottom'; a touch phone → statusbar 'bottom'.
         window.components.responsive = {
             device: { desktop: { toolbar: 'bottom' }, tablet: { toolbar: 'bottom' }, mobile: { statusbar: 'bottom' } },
         };
         window.components['km-editor'].responsiveCallback = ({ breakpoint }) =>
             breakpoint === 'mobile' ? { toolbar: 'none' } : undefined;
-        window.fixtureReady = true;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

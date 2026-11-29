@@ -1,4 +1,4 @@
-import { test, expect, load, pm, call, caretAfter, toolbarButton, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, call, caretAfter, toolbarButton, type Page } from './fixtures';
 
 // Tables: insert (toolbar + context menu), Tab cell navigation, row/column ops via
 // runCommand, merge / header toggles, html + json round-trip, markdown fallback.
@@ -16,7 +16,7 @@ const cells = (page: Page) =>
     );
 
 test.describe('tables', () => {
-    test.beforeEach(async ({ page }) => load(page, 'tables.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'tables'));
 
     test('toolbar inserts a 3x3 table with a header row', async ({ page }) => {
         await caretAfter(page, 'Intro');

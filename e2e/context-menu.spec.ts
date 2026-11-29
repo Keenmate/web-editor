@@ -1,4 +1,4 @@
-import { test, expect, load, editor, pm, selectText, type Page } from './fixtures';
+import { test, expect, loadFixture, editor, pm, selectText, type Page } from './fixtures';
 
 // Context menu: opens at the pointer on right-click, dismisses on Escape /
 // outside pointerdown / after activating an item, runs commands; read-only gets
@@ -7,7 +7,7 @@ import { test, expect, load, editor, pm, selectText, type Page } from './fixture
 const menu = (page: Page) => page.locator('km-editor#subject .we-context-menu');
 
 test.describe('context menu', () => {
-    test.beforeEach(async ({ page }) => load(page, 'context-menu.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'context-menu'));
 
     test('right-click opens the menu near the pointer', async ({ page }) => {
         const p = (await pm(page).locator('p').boundingBox())!;

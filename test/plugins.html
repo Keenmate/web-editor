@@ -17,6 +17,9 @@
     <script type="module">
         import { defaultPlugins, definePlugin } from '/src/index.ts';
         import { toggleMark } from 'prosemirror-commands';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const highlightPlugin = definePlugin({
             name: 'highlight',
@@ -44,9 +47,9 @@
             toolbarGroups: [{ id: 'highlight', text: 'Highlight', items: ['highlight'] }],
             statusItems: [{ id: 'hl', render: ({ state }) => `HL: ${state.doc.textContent.length}` }],
         });
-        window.highlightPlugin = highlightPlugin;
-        window.definePlugin = definePlugin;
-        window.defaultPlugins = defaultPlugins;
+        window.fixture.highlightPlugin = highlightPlugin;
+        window.fixture.definePlugin = definePlugin;
+        window.fixture.defaultPlugins = defaultPlugins;
 
         document.getElementById('custom').plugins = [...defaultPlugins(), highlightPlugin];
         document.getElementById('bare').plugins = [];
@@ -54,7 +57,8 @@
             ...defaultPlugins(),
             definePlugin({ name: 'no-lists', removeToolbarGroups: ['list'] }),
         ];
-        window.fixtureReady = true;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

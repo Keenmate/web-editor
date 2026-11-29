@@ -1,4 +1,4 @@
-import { test, expect, load, editor, pm, markdown, type Page } from './fixtures';
+import { test, expect, loadFixture, editor, pm, markdown, type Page } from './fixtures';
 
 // Inline mode + `anchor`: the host floats under the anchor target and tracks it
 // (scroll); detaching releases the positioning, reconnecting re-anchors without a
@@ -11,7 +11,7 @@ const offset = async (page: Page) => {
 };
 
 test.describe('inline anchor', () => {
-    test.beforeEach(async ({ page }) => load(page, 'inline-anchor.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'inline-anchor'));
 
     test('floats fixed, 6px below the target, left-aligned', async ({ page }) => {
         await expect.poll(() => editor(page).evaluate((el) => el.style.position)).toBe('fixed');

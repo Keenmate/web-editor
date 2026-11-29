@@ -1,4 +1,4 @@
-import { test, expect, load, pm, call, markdown, caretAfter, toolbarButton } from './fixtures';
+import { test, expect, loadFixture, pm, call, markdown, caretAfter, toolbarButton } from './fixtures';
 
 // Images: insert via the URL + alt prompts, markdown / html / json round-trip
 // (ED-6: unescaped src). Fixture: test/images.html (value "Intro para").
@@ -9,7 +9,7 @@ const PX = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 const IMG = 'img:not(.ProseMirror-separator)';
 
 test.describe('images', () => {
-    test.beforeEach(async ({ page }) => load(page, 'images.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'images'));
 
     test('toolbar prompts for URL then alt text and inserts the image', async ({ page, dialogs }) => {
         await caretAfter(page, 'Intro para');

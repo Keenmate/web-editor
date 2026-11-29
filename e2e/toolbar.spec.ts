@@ -1,4 +1,4 @@
-import { test, expect, load, editor, pm, caretAfter, toolbarButton, type Page, modCap } from './fixtures';
+import { test, expect, loadFixture, editor, pm, caretAfter, toolbarButton, type Page, modCap } from './fixtures';
 
 // Static toolbar: `toolbar` edges by bounding box, `none` hides it, reflected
 // attribute; the default group / item set; active state follows the caret.
@@ -10,7 +10,7 @@ const setToolbar = (page: Page, side: string) =>
     editor(page).evaluate((el: any, s) => (el.toolbar = s), side);
 
 test.describe('toolbar', () => {
-    test.beforeEach(async ({ page }) => load(page, 'toolbar.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'toolbar'));
 
     test('default: top edge, groups in order, items carry title + shortcut', async ({ page }) => {
         await expect(zone(page)).toBeVisible();

@@ -11,6 +11,9 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
         const log = document.querySelector('[data-testid="links-log"]');
         const el = document.getElementById('subject');
         for (const type of ['change', 'view-mode-change', 'action']) {
@@ -20,7 +23,8 @@
             });
         }
 
-        window.fixtureReady = true;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

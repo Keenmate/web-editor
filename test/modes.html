@@ -14,6 +14,9 @@ plain words here"></km-editor>
 
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
         const log = document.querySelector('[data-testid="modes-log"]');
         const el = document.getElementById('subject');
         for (const type of ['change', 'view-mode-change', 'action']) {
@@ -23,7 +26,8 @@ plain words here"></km-editor>
             });
         }
 
-        window.fixtureReady = true;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -8,7 +8,7 @@
     <!-- Targeted by e2e/pipelines.spec.ts. Every command is a one-stage pipeline
          named after it; plugins splice stages into the `bold` pipeline:
          #around: before + after stages (log only); #replace: replaces the `bold`
-         stage with italic; #halt: a before-stage that halts when window.shouldHalt. -->
+         stage with italic; #halt: a before-stage that halts when window.fixture.shouldHalt. -->
     <km-editor id="around" value="Top line (keeps the selection toolbar clear of the static toolbar)
 
 Spacer
@@ -29,9 +29,12 @@ some plain text"></km-editor>
     <script type="module">
         import { defaultPlugins, definePlugin } from '/src/index.ts';
         import { toggleMark } from 'prosemirror-commands';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
         const log = document.querySelector('[data-testid="pipelines-log"]');
         const say = (line) => (log.textContent += line + '\n');
-        window.shouldHalt = true;
+        window.fixture.shouldHalt = true;
 
         const around = definePlugin({
             name: 'around',
@@ -67,7 +70,7 @@ some plain text"></km-editor>
                         id: 'gate',
                         run: () => {
                             say('halt:gate');
-                            return window.shouldHalt ? { action: 'halt', reason: 'gated' } : { action: 'resolve' };
+                            return window.fixture.shouldHalt ? { action: 'halt', reason: 'gated' } : { action: 'resolve' };
                         },
                     },
                 }],
@@ -76,7 +79,8 @@ some plain text"></km-editor>
         document.getElementById('around').plugins = [...defaultPlugins(), around];
         document.getElementById('replace').plugins = [...defaultPlugins(), replace];
         document.getElementById('halt').plugins = [...defaultPlugins(), halt];
-        window.fixtureReady = true;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

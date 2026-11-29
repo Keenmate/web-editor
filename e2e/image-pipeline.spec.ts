@@ -1,4 +1,4 @@
-import { test, expect, load, pm, logLines, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, logLines, type Page } from './fixtures';
 
 // Image pipeline (`image:browser:pick`): the host picker via interactionHost,
 // lock-change around the run, `imageBase64Plugin` splicing a to-base64 stage that
@@ -20,7 +20,7 @@ const IMG = 'img:not(.ProseMirror-separator)';
 test.describe('image pipeline', () => {
     test.beforeEach(async ({ page }) => {
         await page.route('**/__px.png', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
-        await load(page, 'image-pipeline.html', { flag: 'fixtureReady' });
+        await loadFixture(page, 'image-pipeline');
     });
 
     test('without imageBase64Plugin the picked URL is inserted as-is', async ({ page }) => {
@@ -45,7 +45,7 @@ test.describe('image pipeline', () => {
     });
 
     test('a cancelled pick inserts nothing and releases the lock', async ({ page }) => {
-        await page.evaluate(() => ((window as any).pick = { isCancelled: true }));
+        await page.evaluate(() => ((window as any).fixture.pick = { isCancelled: true }));
         await pm(page, 'b64').locator('p').click();
         await pickButton(page, 'b64').click();
         await expect.poll(async () => (await logLines(page, 'image-pipeline')).filter((l) => l.startsWith('request'))).toHaveLength(1);

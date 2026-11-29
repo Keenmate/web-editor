@@ -1,4 +1,4 @@
-import { test, expect, load, pm, call, markdown, html, logLines, clearLog, selectText, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, call, markdown, html, logLines, clearLog, selectText, type Page } from './fixtures';
 
 // Lifecycle (decision D1): core's build-once + activate/deactivate model — a DOM
 // move keeps content (incl. tables), undo history and selection; `plugins`
@@ -9,7 +9,7 @@ import { test, expect, load, pm, call, markdown, html, logLines, clearLog, selec
 const TABLE_HTML =
     '<p>Before</p><table><tbody><tr><th><p>H1</p></th><th><p>H2</p></th></tr><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>After</p>';
 
-const move = (page: Page, to = 'b') => page.evaluate((t) => (window as any).move(t), to);
+const move = (page: Page, to = 'b') => page.evaluate((t) => (window as any).fixture.move(t), to);
 
 /** The PM selection of #subject as `[from, to]`. */
 const selection = (page: Page) =>
@@ -23,7 +23,7 @@ const selection = (page: Page) =>
     });
 
 test.describe('lifecycle', () => {
-    test.beforeEach(async ({ page }) => load(page, 'lifecycle.html', { flag: 'lifecycleReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'lifecycle'));
 
     test('DOM move keeps the content, including tables (ED-1)', async ({ page }) => {
         await call(page, 'setValue', [TABLE_HTML, 'html']);
@@ -76,7 +76,7 @@ test.describe('lifecycle', () => {
         const before = await html(page);
         await page.evaluate(() => {
             const el = document.getElementById('subject') as any;
-            el.plugins = [...(window as any).defaultPlugins()];
+            el.plugins = [...(window as any).fixture.defaultPlugins()];
         });
         await expect(pm(page).locator('table td')).toHaveText(['a', 'b']);
         expect(await html(page)).toBe(before);
@@ -148,7 +148,7 @@ test.describe('lifecycle', () => {
             document.getElementById('b')!.appendChild(el);
             el.value = '# Two';
             await el.whenSettled();
-            el.plugins = [...(window as any).defaultPlugins()];
+            el.plugins = [...(window as any).fixture.defaultPlugins()];
             document.getElementById('a')!.appendChild(el);
             await el.whenSettled();
             return { ready, isReady: el.isReady, md: el.getMarkdown() };
@@ -172,7 +172,7 @@ test.describe('lifecycle', () => {
             return pre.scrollTop;
         });
         expect(top).toBeGreaterThan(100);
-        await page.evaluate(() => (window as any).move('b'));
+        await page.evaluate(() => (window as any).fixture.move('b'));
         await expect
             .poll(() => page.evaluate(() => (document.getElementById('subject') as any).shadowRoot.querySelector('.we-output-pre').scrollTop))
             .toBe(top);

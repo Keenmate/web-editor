@@ -1,10 +1,10 @@
-import { test, expect, load, pm, markdown, caretAfter, toolbarButton } from './fixtures';
+import { test, expect, loadFixture, pm, markdown, caretAfter, toolbarButton } from './fixtures';
 
 // Lists: bullet / ordered wrap, Enter splits, Tab / Shift-Tab nest, markdown.
 // Fixture: test/lists.html (value "alpha").
 
 test.describe('lists', () => {
-    test.beforeEach(async ({ page }) => load(page, 'lists.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'lists'));
 
     test('bullet-list wraps the paragraph; markdown "- "; button active', async ({ page }) => {
         await caretAfter(page, 'alpha');

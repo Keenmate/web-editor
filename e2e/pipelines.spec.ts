@@ -1,4 +1,4 @@
-import { test, expect, load, pm, selectText, toolbarButton, logLines, clearLog, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, selectText, toolbarButton, logLines, clearLog, type Page } from './fixtures';
 
 // Command pipelines: plugin stages spliced before / after / in place of a
 // command's stage run on the toolbar AND the keymap path; a halting stage cancels.
@@ -12,7 +12,7 @@ const bold = async (page: Page, id: string, via: 'toolbar' | 'key') => {
 
 test.describe('pipelines', () => {
     test.beforeEach(async ({ page }) => {
-        await load(page, 'pipelines.html', { flag: 'fixtureReady' });
+        await loadFixture(page, 'pipelines');
         await clearLog(page, 'pipelines');
     });
 
@@ -36,7 +36,7 @@ test.describe('pipelines', () => {
             await expect(pm(page, 'halt').locator('strong')).toHaveCount(0);
             expect(await logLines(page, 'pipelines')).toEqual(['halt:gate']);
             // Gate open → the command runs.
-            await page.evaluate(() => ((window as any).shouldHalt = false));
+            await page.evaluate(() => ((window as any).fixture.shouldHalt = false));
             await bold(page, 'halt', via);
             await expect(pm(page, 'halt').locator('strong')).toHaveText('plain');
         });

@@ -1,10 +1,10 @@
-import { test, expect, load, pm, markdown, caretAfter, toolbarButton } from './fixtures';
+import { test, expect, loadFixture, pm, markdown, caretAfter, toolbarButton } from './fixtures';
 
 // Undo / redo: toolbar buttons + Mod-z / Mod-y / Mod-Shift-z, enabled state.
 // Fixture: test/history.html (value "start").
 
 test.describe('history', () => {
-    test.beforeEach(async ({ page }) => load(page, 'history.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'history'));
 
     const typeEnd = async (page: import('@playwright/test').Page, text: string) => {
         await caretAfter(page, 'start');

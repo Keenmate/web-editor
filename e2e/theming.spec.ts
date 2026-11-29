@@ -1,4 +1,4 @@
-import { test, expect, load, editor, pm, toolbarButton, selectText, type Page } from './fixtures';
+import { test, expect, loadFixture, editor, pm, toolbarButton, selectText, type Page } from './fixtures';
 
 // Theming: per-instance `data-theme` flips color-scheme so every light-dark() token
 // resolves dark; `--we-accent` drives the active button colour; the retired `theme`
@@ -19,7 +19,7 @@ const pressedBg = async (page: Page, id: string) => {
 };
 
 test.describe('theming', () => {
-    test.beforeEach(async ({ page }) => load(page, 'theming.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'theming'));
 
     test('light (default) tokens', async ({ page }) => {
         expect(await hostStyle(page, 'light', '--we-accent')).toBe('#3b82f6');
@@ -61,7 +61,7 @@ test.describe('theming', () => {
 // `window.components['km-editor'].customStyles` styles every editor; the instance
 // layer (`custom-styles` / `getCustomStylesCallback`, the callback wins) comes after it.
 test.describe('custom styles', () => {
-    test.beforeEach(async ({ page }) => load(page, 'theming.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'theming'));
 
     const spacing = (page: Page, id: string) => pm(page, id).evaluate((p) => getComputedStyle(p).letterSpacing);
 

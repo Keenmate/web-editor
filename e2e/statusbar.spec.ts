@@ -1,4 +1,4 @@
-import { test, expect, load, editor, caretAfter, type Page } from './fixtures';
+import { test, expect, loadFixture, editor, caretAfter, type Page } from './fixtures';
 
 // Status bar: Words / Chars live, edges top / bottom / both (split by item.bar),
 // `none` hides, shown in read-only too. Fixture: test/statusbar.html
@@ -10,7 +10,7 @@ const strip = (page: Page, part: string) => page.locator(`km-editor#subject [par
 const setBar = (page: Page, v: string) => editor(page).evaluate((el: any, s) => (el.statusbar = s), v);
 
 test.describe('statusbar', () => {
-    test.beforeEach(async ({ page }) => load(page, 'statusbar.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'statusbar'));
 
     test('bottom strip shows Words and Chars below the editor', async ({ page }) => {
         await expect(item(page, 'words')).toHaveText('Words: 4');

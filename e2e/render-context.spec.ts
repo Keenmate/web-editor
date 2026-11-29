@@ -1,4 +1,4 @@
-import { test, expect, load, pm, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, type Page } from './fixtures';
 
 // Render-callback ctx (the web-treeview / web-multiselect shape): every editor callback ctx carries `labels`
 // (core createLabelsView), `isReadonly` and `isDisabled` (the effective state), and a change of one of them
@@ -6,7 +6,7 @@ import { test, expect, load, pm, type Page } from './fixtures';
 // Fixture: test/render-context.html.
 
 async function open(page: Page): Promise<void> {
-  await load(page, 'render-context.html', { flag: 'fixtureReady' });
+  await loadFixture(page, 'render-context');
 }
 
 /** What each callback last showed: `<buttons.ok>|<isReadonly>|<isDisabled>`. */
@@ -14,7 +14,7 @@ const outputs = (page: Page) =>
   page.evaluate(() => {
     const el = document.getElementById('subject') as any;
     const root = el.shadowRoot as ShadowRoot;
-    const rc = (window as any).rc;
+    const rc = (window as any).fixture.rc;
     return {
       status: root.querySelector('[data-status="rc"]')?.textContent ?? null,
       item: root.querySelector('[data-id="rc-item"]')?.textContent?.trim() ?? null,
@@ -118,9 +118,9 @@ test.describe('render-callback ctx: labels / isReadonly / isDisabled', () => {
   });
 
   test('an unrelated input change runs no element-level callback', async ({ page }) => {
-    const before = await page.evaluate(() => ({ ...(window as any).rc.calls }));
+    const before = await page.evaluate(() => ({ ...(window as any).fixture.rc.calls }));
     await set(page, `el.anchor = '#nowhere'`);
-    const after = await page.evaluate(() => ({ ...(window as any).rc.calls }));
+    const after = await page.evaluate(() => ({ ...(window as any).fixture.rc.calls }));
     expect(after.format).toBe(before.format);
     expect(after.styles).toBe(before.styles);
   });

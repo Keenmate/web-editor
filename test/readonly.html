@@ -20,6 +20,9 @@ disabled body"></km-editor>
 
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
         const log = document.querySelector('[data-testid="readonly-log"]');
         const el = document.getElementById('subject');
         for (const type of ['change', 'view-mode-change', 'action']) {
@@ -29,7 +32,8 @@ disabled body"></km-editor>
             });
         }
 
-        window.fixtureReady = true;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

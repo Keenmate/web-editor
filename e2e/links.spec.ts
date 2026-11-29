@@ -1,11 +1,11 @@
-import { test, expect, load, pm, markdown, selectText, caretAfter, toolbarButton, call } from './fixtures';
+import { test, expect, loadFixture, pm, markdown, selectText, caretAfter, toolbarButton, call } from './fixtures';
 
 // Links: Mod-k / toolbar prompt → a[href]; markdown `[t](u "title")`; toggle off;
 // cancel; disabled on an empty selection (ED-5, ED-7).
 // Fixture: test/links.html (value "some link text").
 
 test.describe('links', () => {
-    test.beforeEach(async ({ page }) => load(page, 'links.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'links'));
 
     test('toolbar button prompts for the URL and links the selection', async ({ page, dialogs }) => {
         await selectText(page, 'link');
@@ -22,7 +22,7 @@ test.describe('links', () => {
         await selectText(page, 'link');
         await page.evaluate(() => {
             // take this dialog away from the auto-answer stub
-            (window as any).__kmDialogOpened = () => new Promise(() => {});
+            (window as any).kmDialogOpened = () => new Promise(() => {}); // the stub's binding (fixtures.ts)
         });
         await toolbarButton(page, 'insert-link').click();
         const field = page.locator('.km-dialog-layer .km-dialog__input');

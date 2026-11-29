@@ -1,10 +1,10 @@
-import { test, expect, load, pm, call, markdown, logLines, clearLog, prop } from './fixtures';
+import { test, expect, loadFixture, pm, call, markdown, logLines, clearLog, prop } from './fixtures';
 
 // Content I/O: the three input formats, the getters, setValue + change, value
 // reassignment, focus(). Fixture: test/content.html.
 
 test.describe('content I/O', () => {
-    test.beforeEach(async ({ page }) => load(page, 'content.html', { flag: 'contentReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'content'));
 
     test('markdown, html and json `value` render the same document', async ({ page }) => {
         const inner = (id: string) => pm(page, id).evaluate((el) => el.innerHTML);

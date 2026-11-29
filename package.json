@@ -94,13 +94,14 @@
     "test": "npm run test:unit",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=chromium",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:install": "playwright install chromium firefox webkit",
     "check:contract": "base-contract-check src",
     "check:vars": "kmwc check-vars",
-    "check:pages": "kmwc check-pages"
+    "check:pages": "kmwc check-pages",
+    "test:e2e:all": "playwright test"
   },
   "dependencies": {
     "@keenmate/web-components-core": "file:../web-components-core",

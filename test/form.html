@@ -15,13 +15,17 @@
 
     <script type="module">
         import '/src/index.ts';
-        window.formBody = () => new FormData(document.getElementById('form')).getAll('body');
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
+        window.fixture.formBody = () => new FormData(document.getElementById('form')).getAll('body');
         // Submission probe (value-format-error): count submits / invalid events, never navigate.
-        window.submits = 0;
-        window.invalids = 0;
-        document.getElementById('form').addEventListener('submit', (e) => { e.preventDefault(); window.submits++; });
-        document.getElementById('subject').addEventListener('invalid', () => window.invalids++);
-        window.fixtureReady = true;
+        window.fixture.submits = 0;
+        window.fixture.invalids = 0;
+        document.getElementById('form').addEventListener('submit', (e) => { e.preventDefault(); window.fixture.submits++; });
+        document.getElementById('subject').addEventListener('invalid', () => window.fixture.invalids++);
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { test, expect, load, pm, editor, markdown, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, editor, markdown, type Page } from './fixtures';
 
 // readonly: typing ignored, editing toolbar hidden (only the view-mode group stays), native context menu (no custom menu);
 // removing the attribute re-enables. Fixture: test/readonly.html
@@ -13,7 +13,7 @@ const expectOnlyViewGroup = async (page: Page) => {
 };
 
 test.describe('readonly', () => {
-    test.beforeEach(async ({ page }) => load(page, 'readonly.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'readonly'));
 
     test('renders the content but is not editable; typing is ignored', async ({ page }) => {
         await expect(pm(page).locator('h1')).toHaveText('Locked');
@@ -108,7 +108,7 @@ test.describe('readonly', () => {
 });
 
 test.describe('disabled', () => {
-    test.beforeEach(async ({ page }) => load(page, 'readonly.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'readonly'));
     const dis = (page: Page) => page.locator('km-editor#dis');
     const disPm = (page: Page) => page.locator('km-editor#dis .ProseMirror');
     const disRoot = (page: Page) => page.locator('km-editor#dis [part="container"]');

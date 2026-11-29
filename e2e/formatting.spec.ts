@@ -1,11 +1,11 @@
-import { test, expect, load, pm, markdown, selectText, caretAfter, toolbarButton, html } from './fixtures';
+import { test, expect, loadFixture, pm, markdown, selectText, caretAfter, toolbarButton, html } from './fixtures';
 
 // Inline marks + block types via toolbar and keyboard, aria-pressed, markdown
 // output; Shift-Enter hard break. Fixture: test/formatting.html
 // (value "# Title\n\nplain words here").
 
 test.describe('formatting', () => {
-    test.beforeEach(async ({ page }) => load(page, 'formatting.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'formatting'));
 
     const MARKS = [
         { action: 'bold', key: 'Control+b', tag: 'strong', md: '**words**' },

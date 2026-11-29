@@ -1,4 +1,4 @@
-import { test, expect, load, pm, call, markdown, caretAfter, toolbarButton, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, call, markdown, caretAfter, toolbarButton, type Page } from './fixtures';
 
 // Code blocks: insert via the language prompt, Prism token decorations, fenced
 // markdown round-trip, change-code-language. Fixture: test/code-block.html
@@ -8,7 +8,7 @@ const run = (page: Page, name: string) =>
     page.evaluate((n) => (document.getElementById('subject') as any).controller.runCommand(n), name);
 
 test.describe('code block', () => {
-    test.beforeEach(async ({ page }) => load(page, 'code-block.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'code-block'));
 
     test('toolbar prompts for a language and inserts a code block', async ({ page, dialogs }) => {
         await caretAfter(page, 'Intro para');

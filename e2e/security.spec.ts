@@ -1,12 +1,12 @@
-import { test, expect, load, pm, call, selectText, toolbarButton } from './fixtures';
+import { test, expect, loadFixture, pm, call, selectText, toolbarButton } from './fixtures';
 
 // Security: stored HTML is parsed into an inert document (an <img onerror> never runs — F2);
 // link hrefs are limited to http(s) / mailto / tel / relative / #fragment on every input path and
 // never rendered unsafe, so read-only / preview can't run a `javascript:` URL on click (F3).
 // Fixture: test/security.html (#subject = html value with an onerror payload, #readonly = readonly).
 
-const JS_HREF = 'javascript:window.__xss=(window.__xss||0)+1';
-const xss = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__xss ?? 0);
+const JS_HREF = 'javascript:window.fixture.xss=(window.fixture.xss||0)+1';
+const xss = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).fixture.xss ?? 0);
 
 function linkDoc(href: string) {
     return JSON.stringify({
@@ -16,13 +16,13 @@ function linkDoc(href: string) {
 }
 
 test.describe('security', () => {
-    test.beforeEach(async ({ page }) => load(page, 'security.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'security'));
 
     test('an <img onerror> in the value attribute / setValue(html) never runs', async ({ page }) => {
         await expect(pm(page).locator('img')).toHaveCount(1);
-        await call(page, 'setValue', ['<p>again <img src="x-missing-2.png" onerror="window.__xss=(window.__xss||0)+1"></p>', 'html']);
+        await call(page, 'setValue', ['<p>again <img src="x-missing-2.png" onerror="window.fixture.xss=(window.fixture.xss||0)+1"></p>', 'html']);
         await page.evaluate(() => {
-            (document.getElementById('subject') as any).value = '<p><img src="x-missing-3.png" onerror="window.__xss=(window.__xss||0)+1"></p>';
+            (document.getElementById('subject') as any).value = '<p><img src="x-missing-3.png" onerror="window.fixture.xss=(window.fixture.xss||0)+1"></p>';
         });
         // Give a (wrongly) live-parsed image time to fail loading and fire its handler.
         await page.waitForTimeout(300);

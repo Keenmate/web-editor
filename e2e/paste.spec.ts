@@ -1,4 +1,4 @@
-import { test, expect, load, pm, markdown, caretAfter, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, markdown, caretAfter, type Page } from './fixtures';
 
 // Paste: HTML keeps known marks / blocks, drops unknown nodes (keeps their text);
 // plain text inserts as text. Fixture: test/paste.html (value "start").
@@ -16,7 +16,7 @@ test.describe('paste', () => {
     // (`getData()` → '' — probed 2026-11-09), so no payload ever reaches the editor.
     test.skip(({ browserName }) => browserName === 'firefox', 'Firefox: a script-built DataTransfer arrives empty in a synthetic paste event');
     test.beforeEach(async ({ page }) => {
-        await load(page, 'paste.html', { flag: 'fixtureReady' });
+        await loadFixture(page, 'paste');
         await caretAfter(page, 'start');
     });
 

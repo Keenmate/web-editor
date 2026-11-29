@@ -1,4 +1,4 @@
-import { test, expect, load, editor, pm, call, selectText, caretAfter, type Page } from './fixtures';
+import { test, expect, loadFixture, editor, pm, call, selectText, caretAfter, type Page } from './fixtures';
 
 // Selection toolbar: appears on a non-empty text selection near it, hides on a
 // collapsed caret, inside a code block, and in read-only; its items run commands.
@@ -7,7 +7,7 @@ import { test, expect, load, editor, pm, call, selectText, caretAfter, type Page
 const bar = (page: Page) => page.locator('km-editor#subject .we-selection-toolbar');
 
 test.describe('selection toolbar', () => {
-    test.beforeEach(async ({ page }) => load(page, 'selection-toolbar.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'selection-toolbar'));
 
     test('hidden with a collapsed caret; shown for a text selection', async ({ page }) => {
         await caretAfter(page, 'plain');

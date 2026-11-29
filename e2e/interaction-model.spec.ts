@@ -1,4 +1,4 @@
-import { test, expect, load, selectText, type Page, modCap } from './fixtures';
+import { test, expect, loadFixture, selectText, type Page, modCap } from './fixtures';
 
 // Interaction model (web-components-core /actions): events + on* twins sharing
 // one detail, controller/element on every detail and ctx (non-enumerable), the
@@ -9,12 +9,12 @@ import { test, expect, load, selectText, type Page, modCap } from './fixtures';
 type Log = Array<Record<string, unknown>>;
 
 async function open(page: Page): Promise<void> {
-  await load(page, 'interaction.html', { flag: 'ix' });
+  await loadFixture(page, 'interaction');
   await expect(page.locator('#subject .ProseMirror h1')).toHaveText('Hello');
 }
 
-const log = (page: Page) => page.evaluate(() => (window as any).ix.log as Log);
-const clearLog = (page: Page) => page.evaluate(() => ((window as any).ix.log.length = 0));
+const log = (page: Page) => page.evaluate(() => (window as any).fixture.ix.log as Log);
+const clearLog = (page: Page) => page.evaluate(() => ((window as any).fixture.ix.log.length = 0));
 
 const selectPlain = (page: Page) => selectText(page, 'plain');
 
@@ -61,7 +61,7 @@ test.describe('interaction model', () => {
     await page.keyboard.press('End');
     await page.keyboard.type('!');
     const d = await page.evaluate(() => {
-      const c = (window as any).ix.lastChange;
+      const c = (window as any).fixture.ix.lastChange;
       const el = document.getElementById('subject') as any;
       return { keys: Object.keys(c).sort(), value: c.value, contentFormat: c.contentFormat, ok: c.controller === el.controller && c.element === el };
     });
@@ -83,9 +83,9 @@ test.describe('interaction model', () => {
       { kind: 'action', action: 'bold', composed: false },
     ]);
     // The event is a notification after the fact: the command already ran.
-    expect(await page.evaluate(() => (window as any).ix.strongAtEvent)).toBe(1);
+    expect(await page.evaluate(() => (window as any).fixture.ix.strongAtEvent)).toBe(1);
     const shared = await page.evaluate(() => {
-      const ix = (window as any).ix;
+      const ix = (window as any).fixture.ix;
       const el = document.getElementById('subject') as any;
       const d = ix.lastEvent;
       return {
@@ -105,7 +105,7 @@ test.describe('interaction model', () => {
     await page.evaluate(() => {
       const el = document.getElementById('subject') as any;
       el.beforeActionCallback = (d: any) => {
-        (window as any).ix.log.push({ kind: 'before', action: d.action, ctx: d.controller === el.controller });
+        (window as any).fixture.ix.log.push({ kind: 'before', action: d.action, ctx: d.controller === el.controller });
         return false;
       };
     });
@@ -144,7 +144,7 @@ test.describe('interaction model', () => {
       { kind: 'action', action: 'custom', composed: false },
     ]);
     const ctx = await page.evaluate(() => {
-      const ix = (window as any).ix;
+      const ix = (window as any).fixture.ix;
       const el = document.getElementById('subject') as any;
       const check = (c: any) => ({ state: !!c.state, ctx: c.controller === el.controller && c.element === el, keys: Object.keys(c) });
       return { item: check(ix.ctx.item), command: check(ix.ctx.command), status: check(ix.ctx.status) };
@@ -192,7 +192,7 @@ test.describe('interaction model', () => {
       { kind: 'lock', isLocked: false },
     ]);
     const req = await page.evaluate(() => {
-      const r = (window as any).ix.ctx.request;
+      const r = (window as any).fixture.ix.ctx.request;
       const el = document.getElementById('subject') as any;
       return { kind: r.kind, signal: r.signal instanceof AbortSignal, ctx: r.controller === el.controller && r.element === el };
     });

@@ -21,6 +21,9 @@ First paragraph."></km-editor>
 
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
         const log = document.querySelector('[data-testid="content-log"]');
         const json = {
             type: 'doc',
@@ -45,7 +48,8 @@ First paragraph."></km-editor>
         }
         const subject = document.getElementById('subject');
         subject.addEventListener('change', (e) => (log.textContent += `change:${e.detail.contentFormat}:${JSON.stringify(e.detail.value)}\n`));
-        window.contentReady = true;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

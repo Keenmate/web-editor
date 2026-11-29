@@ -17,10 +17,14 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
         // Submission probe: count submits, never navigate.
-        window.submits = 0;
-        document.getElementById('form').addEventListener('submit', (e) => { e.preventDefault(); window.submits++; });
-        window.fixtureReady = true;
+        window.fixture.submits = 0;
+        document.getElementById('form').addEventListener('submit', (e) => { e.preventDefault(); window.fixture.submits++; });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

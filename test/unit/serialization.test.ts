@@ -92,10 +92,10 @@ describe('Markdown link / image destinations (ED-6)', () => {
 describe('HTML import safety (F2 / F3)', () => {
   // happy-dom loads no images, so this one can't fail on a live-document parse — the real proof is e2e/security.spec.ts.
   it('parses into an inert document: an <img onerror> handler never runs', async () => {
-    (window as any).__xss = 0;
-    const doc = htmlToDoc('<p>x <img src="x-missing.png" onerror="window.__xss = 1"></p>', schema);
+    (window as any).xssCanary = 0;
+    const doc = htmlToDoc('<p>x <img src="x-missing.png" onerror="window.xssCanary = 1"></p>', schema);
     await new Promise((r) => setTimeout(r, 50));
-    expect((window as any).__xss).toBe(0);
+    expect((window as any).xssCanary).toBe(0);
     expect(docToHTML(doc, schema)).not.toContain('onerror');
   });
 

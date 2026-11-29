@@ -1,4 +1,4 @@
-import { test, expect, load, editor, pm, selectText, markdown, toolbarButton } from './fixtures';
+import { test, expect, loadFixture, editor, pm, selectText, markdown, toolbarButton } from './fixtures';
 
 const menu = (page: any) => page.locator('km-editor#subject .we-context-menu');
 
@@ -9,7 +9,7 @@ const menu = (page: any) => page.locator('km-editor#subject .we-context-menu');
 const button = (page: any, id: string) => page.locator(`km-editor#subject .we-toolbar-zone [data-id="${id}"]`);
 
 test.describe('icons', () => {
-    test.beforeEach(async ({ page }) => load(page, 'icons.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'icons'));
 
     test('the element hook beats the page hook, with the component context', async ({ page }) => {
         const own = button(page, 'own').locator('b.own-icon');
@@ -32,7 +32,7 @@ test.describe('icons', () => {
 
     test('a built-in name is masked and never reaches a hook', async ({ page }) => {
         await expect(button(page, 'builtin').locator('.km-icon')).toHaveCount(1);
-        const calls = await page.evaluate(() => (window as any).iconCalls);
+        const calls = await page.evaluate(() => (window as any).fixture.iconCalls);
         expect(calls.element).not.toContain('check');
         expect(calls.page).not.toContain('check');
         expect(calls.element).toContain('mine');

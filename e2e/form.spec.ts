@@ -1,14 +1,14 @@
-import { test, expect, load, pm, editor, markdown, caretAfter } from './fixtures';
+import { test, expect, loadFixture, pm, editor, markdown, caretAfter } from './fixtures';
 
 // Form convention (like web-multiselect): `name` → a light-DOM hidden input that
 // carries the live value in `contentFormat`; form reset → defaultValue; a disabled
 // <fieldset> keeps it out of the submission. Plus the empty-document placeholder.
 // Fixture: test/form.html.
 
-const body = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).formBody() as string[]);
+const body = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).fixture.formBody() as string[]);
 
 test.describe('form', () => {
-    test.beforeEach(async ({ page }) => load(page, 'form.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'form'));
 
     test('submits the live value under `name` (one entry), in contentFormat', async ({ page }) => {
         expect(await body(page)).toEqual(['# Initial']);
@@ -60,7 +60,7 @@ test.describe('form', () => {
     });
 
     test('a throwing getValueFormatCallback blocks the submit (invalid, value-format-error); a working one recovers', async ({ page }) => {
-        const probe = () => page.evaluate(() => ({ submits: (window as any).submits, invalids: (window as any).invalids }));
+        const probe = () => page.evaluate(() => ({ submits: (window as any).fixture.submits, invalids: (window as any).fixture.invalids }));
         const requestSubmit = () => page.evaluate(() => (document.getElementById('form') as HTMLFormElement).requestSubmit());
         await editor(page).evaluate((el: any) => {
             const seen: string[] = [];
@@ -99,7 +99,7 @@ test.describe('form', () => {
         });
         await expect.poll(() => body(page)).toEqual(['']);
         await page.evaluate(() => (document.getElementById('form') as HTMLFormElement).requestSubmit());
-        expect(await page.evaluate(() => (window as any).submits)).toBe(1);
+        expect(await page.evaluate(() => (window as any).fixture.submits)).toBe(1);
     });
 
     test('no value → empty document; labels placeholders.document shows while empty', async ({ page }) => {

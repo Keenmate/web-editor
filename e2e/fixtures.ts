@@ -1,32 +1,26 @@
 /**
- * Shared Playwright test fixtures for the web-editor e2e suite.
+ * The suite's base test (rulebook testing.md): the devkit's — page-error guard, console capture,
+ * spec helpers and recorders — plus this repo's helpers and one always-on addition:
  *
- * Import `test` / `expect` from here instead of `@playwright/test`. Two always-on
- * additions:
+ * **dialog stub** — the link / image / code-block commands and the default
+ * interaction host open core `/dialog` prompts / confirmations (a `.km-dialog-layer`
+ * in `<body>`). Every one is answered from a per-test queue, in the page:
  *
- * 1. **pageerror guard** (copied from web-multiselect) — fails any test in which
- *    the page threw an uncaught error. The listener attaches during fixture setup,
- *    before the test's first `page.goto`, so load-time errors are caught too.
- *    Opt out for a deliberate throw: read `pageErrors`, assert, then clear it
- *    (`pageErrors.length = 0`).
+ *     dialogs.answer('https://example.com');  // next prompt: type this, press OK
+ *     dialogs.answer(null);                   // next prompt / confirmation: Cancel
+ *     dialogs.answer(true);                   // next one: OK as it is
  *
- * 2. **dialog stub** — the link / image / code-block commands and the default
- *    interaction host open core `/dialog` prompts / confirmations (a `.km-dialog-layer`
- *    in `<body>`). Every one is answered from a per-test queue, in the page:
+ * With an empty queue a dialog is cancelled. Every dialog is recorded in
+ * `dialogs.seen` (`{ type: 'prompt' | 'confirm', message: <its title>,
+ * defaultValue: <the field's starting value> }`) so specs can assert which
+ * dialogs appeared. A native `alert` / `prompt` / `confirm` would fail the test
+ * (`nativeDialogs`) — the editor never opens one.
  *
- *        dialogs.answer('https://example.com');  // next prompt: type this, press OK
- *        dialogs.answer(null);                   // next prompt / confirmation: Cancel
- *        dialogs.answer(true);                   // next one: OK as it is
- *
- *    With an empty queue a dialog is cancelled. Every dialog is recorded in
- *    `dialogs.seen` (`{ type: 'prompt' | 'confirm', message: <its title>,
- *    defaultValue: <the field's starting value> }`) so specs can assert which
- *    dialogs appeared. A native `alert` / `prompt` / `confirm` would fail the test
- *    (`nativeDialogs`) — the editor never opens one.
+ * Specs import `test` / `expect` from here, never from `@playwright/test`.
  */
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '@keenmate/web-components-devkit/playwright';
 
-export * from '@playwright/test';
+export * from '@keenmate/web-components-devkit/playwright';
 export * from './helpers';
 
 export type DialogAnswer = string | boolean | null;
@@ -38,22 +32,7 @@ export interface DialogStub {
     seen: Array<{ type: string; message: string; defaultValue: string }>;
 }
 
-export const test = base.extend<{ pageErrors: string[]; dialogs: DialogStub }>({
-    pageErrors: [
-        async ({ page }, use, testInfo) => {
-            const errors: string[] = [];
-            page.on('pageerror', (e) => errors.push(e.message ?? String(e)));
-
-            await use(errors);
-
-            // Only enforce when the test otherwise passed — don't bury a more
-            // specific failure (or an expected-to-fail test) under this one.
-            if (errors.length > 0 && testInfo.status === testInfo.expectedStatus) {
-                expect(errors, 'uncaught page error(s) during test').toEqual([]);
-            }
-        },
-        { auto: true }
-    ],
+export const test = base.extend<{ dialogs: DialogStub }>({
     dialogs: [
         async ({ page }, use, testInfo) => {
             const queue: DialogAnswer[] = [];
@@ -66,7 +45,7 @@ export const test = base.extend<{ pageErrors: string[]; dialogs: DialogStub }>({
                 native.push(`${dialog.type()}: ${dialog.message()}`);
                 await dialog.dismiss().catch(() => {});
             });
-            await page.exposeFunction('__kmDialogOpened', (seen: DialogStub['seen'][number]) => {
+            await page.exposeFunction('kmDialogOpened', (seen: DialogStub['seen'][number]) => {
                 stub.seen.push(seen);
                 return queue.length ? queue.shift() : null;
             });
@@ -75,7 +54,7 @@ export const test = base.extend<{ pageErrors: string[]; dialogs: DialogStub }>({
                     const panel = layer.shadowRoot?.querySelector('.km-dialog');
                     if (!panel) return;
                     const input = panel.querySelector<HTMLInputElement>('.km-dialog__input');
-                    const reply = await (window as any).__kmDialogOpened({
+                    const reply = await (window as any).kmDialogOpened({
                         type: input ? 'prompt' : 'confirm',
                         message: panel.querySelector('.km-sheet-title')?.textContent ?? '',
                         defaultValue: input?.value ?? ''
@@ -101,4 +80,3 @@ export const test = base.extend<{ pageErrors: string[]; dialogs: DialogStub }>({
     ]
 });
 
-export { expect };

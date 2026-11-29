@@ -2,23 +2,8 @@
  * Shared e2e helpers (re-exported from `./fixtures`). Fixture pages live in
  * `test/<area>.html`; each `<km-editor>` there has an id.
  */
-import { expect, type Locator, type Page } from '@playwright/test';
-
-/**
- * Open a fixture page and wait until every `<km-editor>` on it is built
- * (core `ready` attribute) — plus an optional page-level readiness flag (`window[flag]`).
- */
-export async function load(page: Page, path: string, opts: { flag?: string } = {}): Promise<void> {
-    await page.goto(path.startsWith('/') ? path : `/test/${path}`);
-    await page.waitForFunction(() => !!customElements.get('km-editor'));
-    if (opts.flag) {
-        const flag = opts.flag;
-        await page.waitForFunction((f) => !!(window as any)[f], flag);
-    }
-    await page.waitForFunction(() =>
-        [...document.querySelectorAll('km-editor')].every((el) => !el.isConnected || el.hasAttribute('ready'))
-    );
-}
+import type { Locator, Page } from '@playwright/test';
+import { expect } from '@keenmate/web-components-devkit/playwright';
 
 /** The host element by id. */
 export const editor = (page: Page, id = 'subject'): Locator => page.locator(`km-editor#${id}`);

@@ -1,4 +1,4 @@
-import { test, expect, load } from './fixtures';
+import { test, expect, loadFixture } from './fixtures';
 
 // Responsive rules (core SPEC §6.7): a page rule (window.components.responsive) applies
 // to an editor without the input set; an instance attribute beats it; overrides never
@@ -7,7 +7,7 @@ import { test, expect, load } from './fixtures';
 // toolbar 'none'; #narrow instance map, breakpoint axis: mobile → statusbar 'top').
 
 test.describe('responsive rules', () => {
-    test.beforeEach(async ({ page }) => load(page, 'responsive.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'responsive'));
 
     test('page rule applies; instance attribute beats it; no reflection', async ({ page }) => {
         const plain = page.locator('km-editor#plain');
@@ -42,7 +42,7 @@ test.describe('responsive rules', () => {
 
 test.describe('responsive rules — touch phone (device axis)', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    test.beforeEach(async ({ page }) => load(page, 'responsive.html', { flag: 'fixtureReady' }));
+    test.beforeEach(async ({ page }) => loadFixture(page, 'responsive'));
 
     test('device.mobile applies on a touch phone; the instance map still wins', async ({ page }) => {
         const plain = page.locator('km-editor#plain');

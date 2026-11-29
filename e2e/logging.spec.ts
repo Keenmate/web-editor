@@ -1,4 +1,4 @@
-import { test, expect, load, editor } from './fixtures';
+import { test, expect, loadFixture, editor } from './fixtures';
 
 // Logging: silent by default; enabling via the global API (window.components)
 // makes the EDITOR:* categories log. Fixture: test/logging.html.
@@ -7,7 +7,7 @@ test.describe('logging', () => {
     test('silent by default — no console output from the editor while it builds', async ({ page }) => {
         const lines: string[] = [];
         page.on('console', (m) => lines.push(`${m.type()}: ${m.text()}`));
-        await load(page, 'logging.html', { flag: 'fixtureReady' });
+        await loadFixture(page, 'logging');
         await editor(page).evaluate((el: any) => (el.defaultValue = '# again')); // a rebuild
         await page.waitForTimeout(50);
         expect(lines.filter((l) => /EDITOR|km-editor/.test(l))).toEqual([]);
@@ -16,7 +16,7 @@ test.describe('logging', () => {
     test('global logging controls enable the categories', async ({ page }) => {
         const lines: string[] = [];
         page.on('console', (m) => lines.push(m.text()));
-        await load(page, 'logging.html', { flag: 'fixtureReady' });
+        await loadFixture(page, 'logging');
         const cats = await page.evaluate(() => {
             const g = (window as any).components['km-editor'].logging;
             g.enableLogging();
