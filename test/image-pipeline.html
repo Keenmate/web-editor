@@ -14,22 +14,22 @@
 
     <script type="module">
         import { defaultPlugins, imageBrowserPlugin, imageBase64Plugin } from '/src/index.ts';
-        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        import { attachEventRecorder, createCallRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         ensureFixtureHooks();
-        const log = document.querySelector('[data-testid="image-pipeline-log"]');
+        // One timeline for the spec: each editor's lock-change (→ isLocked) and the host's requests (→ ctx.kind).
         window.fixture.pick = { isCancelled: false, value: { url: location.origin + '/__px.png', name: 'pixel' } };
         const host = {
-            request: async (ctx) => {
-                log.textContent += `request:${ctx.kind}\n`;
-                return window.fixture.pick;
-            },
+            request: createCallRecorder('request', async () => window.fixture.pick, { mapArgs: (ctx) => [ctx.kind] }),
         };
         const setup = (id, extra) => {
             const el = document.getElementById(id);
             el.plugins = [...defaultPlugins(), imageBrowserPlugin(), ...extra];
             el.interactionHost = host;
-            el.addEventListener('lock-change', (e) => (log.textContent += `${id}:lock:${e.detail.isLocked}\n`));
+            attachEventRecorder(el, ['lock-change'], {
+                mapDetail: (detail) => detail.isLocked,
+                renderLogLine: (_name, isLocked) => `${id}:lock:${isLocked}`,
+            });
         };
         setup('b64', [imageBase64Plugin]);
         setup('plain', []);

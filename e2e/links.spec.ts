@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, pm, markdown, selectText, caretAfter, toolbarButton, call } from './fixtures';
+import { test, expect, loadFixture, pm, markdown, selectText, caretAfter, toolbarButton, call, expectUnchanged } from './fixtures';
 
 // Links: Mod-k / toolbar prompt → a[href]; markdown `[t](u "title")`; toggle off;
 // cancel; disabled on an empty selection (ED-5, ED-7).
@@ -85,8 +85,8 @@ test.describe('links', () => {
     test('Mod-k on an empty selection does nothing (no blocking alert)', async ({ page, dialogs }) => {
         await caretAfter(page, 'link');
         await page.keyboard.press('Control+k');
-        await page.waitForTimeout(100);
-        expect(dialogs.seen).toEqual([]);
+        expect(await expectUnchanged(() => dialogs.seen.length)).toBe(0);
+        await expect(page.locator('.km-dialog-layer')).toHaveCount(0);
     });
 
     test('a created link and a parsed link have the same JSON (title null)', async ({ page, dialogs }) => {

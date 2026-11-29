@@ -1,11 +1,13 @@
-import { test, expect, loadFixture, pm, editor, markdown, caretAfter } from './fixtures';
+import { test, expect, loadFixture, pm, editor, markdown, caretAfter, expectUnchanged, getRecordedEvents } from './fixtures';
 
 // Form convention (like web-multiselect): `name` → a light-DOM hidden input that
 // carries the live value in `contentFormat`; form reset → defaultValue; a disabled
 // <fieldset> keeps it out of the submission. Plus the empty-document placeholder.
-// Fixture: test/form.html.
+// Fixture: test/form.html (submit, and the editor's invalid / change / value-format-error, on the
+// devkit event recorder).
 
 const body = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).fixture.formBody() as string[]);
+const countEvents = async (page: import('@playwright/test').Page, name: string) => (await getRecordedEvents(page, name)).length;
 
 test.describe('form', () => {
     test.beforeEach(async ({ page }) => loadFixture(page, 'form'));
@@ -29,14 +31,13 @@ test.describe('form', () => {
     test('form.reset() restores defaultValue silently (no change, like a native control)', async ({ page }) => {
         await caretAfter(page, 'Initial');
         await page.keyboard.type(' edited');
-        const changes = await page.evaluate(() => {
-            const el = document.getElementById('subject')!;
-            let n = 0;
-            el.addEventListener('change', () => n++);
+        await expect.poll(() => countEvents(page, 'change')).toBeGreaterThan(0); // the typing fired its change
+        // Forget the typing's changes in the same task as the reset, so only the reset's would count.
+        await page.evaluate(() => {
+            (window as any).fixture.events.length = 0;
             (document.getElementById('form') as HTMLFormElement).reset();
-            return new Promise<number>((r) => setTimeout(() => r(n), 50));
         });
-        expect(changes).toBe(0);
+        expect(await expectUnchanged(() => countEvents(page, 'change'))).toBe(0);
         expect(await markdown(page)).toBe('# Initial');
         expect(await body(page)).toEqual(['# Initial']);
     });
@@ -60,18 +61,17 @@ test.describe('form', () => {
     });
 
     test('a throwing getValueFormatCallback blocks the submit (invalid, value-format-error); a working one recovers', async ({ page }) => {
-        const probe = () => page.evaluate(() => ({ submits: (window as any).fixture.submits, invalids: (window as any).fixture.invalids }));
+        const probe = async () => ({ submits: await countEvents(page, 'submit'), invalids: await countEvents(page, 'invalid') });
         const requestSubmit = () => page.evaluate(() => (document.getElementById('form') as HTMLFormElement).requestSubmit());
         await editor(page).evaluate((el: any) => {
-            const seen: string[] = [];
-            (window as any).fmtErrors = seen;
-            el.addEventListener('value-format-error', (e: CustomEvent) => seen.push(`${(e.detail.error as Error).message}|${e.detail.value}`));
             el.getValueFormatCallback = () => {
                 throw new Error('boom');
             };
         });
         await expect.poll(() => body(page)).toEqual(['']);
-        expect(await page.evaluate(() => (window as any).fmtErrors)).toEqual(['boom|# Initial']);
+        expect((await getRecordedEvents(page, 'value-format-error')).map((event) => event.detail)).toEqual([
+            { message: 'boom', value: '# Initial' },
+        ]);
         const state = await editor(page).evaluate((el: any) => ({
             isValid: el.checkValidity(),
             customError: el.validity.customError,
@@ -99,7 +99,7 @@ test.describe('form', () => {
         });
         await expect.poll(() => body(page)).toEqual(['']);
         await page.evaluate(() => (document.getElementById('form') as HTMLFormElement).requestSubmit());
-        expect(await page.evaluate(() => (window as any).fixture.submits)).toBe(1);
+        expect(await countEvents(page, 'submit')).toBe(1);
     });
 
     test('no value → empty document; labels placeholders.document shows while empty', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, pm, editor, markdown, selectText, caretAfter, logLines, clearLog, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, editor, markdown, selectText, caretAfter, getRecordedEvents, clearRecordings, type Page } from './fixtures';
 
 // View modes: edit / split / preview / inline (assigning is silent — no `view-mode-change`; setViewMode() /
 // the view-mode toolbar items fire it); split output is
@@ -9,6 +9,8 @@ const setMode = (page: Page, mode: string) =>
     page.evaluate((m) => ((document.getElementById('subject') as any).viewMode = m), mode);
 const root = (page: Page) => page.locator('km-editor#subject .we-root');
 const output = (page: Page) => page.locator('km-editor#subject .we-output-pre');
+/** The recorded view-mode-change details ({ viewMode, oldViewMode, source }), in order. */
+const getViewModeChanges = async (page: Page) => (await getRecordedEvents(page, 'view-mode-change')).map((event) => event.detail);
 
 test.describe('modes', () => {
     test.beforeEach(async ({ page }) => loadFixture(page, 'modes'));
@@ -23,7 +25,7 @@ test.describe('modes', () => {
     });
 
     test('each switch reflects the attribute; assignment is silent (no view-mode-change)', async ({ page }) => {
-        await clearLog(page, 'modes');
+        await clearRecordings(page);
         for (const m of ['split', 'preview', 'inline', 'edit']) {
             await setMode(page, m);
             await expect(editor(page)).toHaveAttribute('view-mode', m);
@@ -31,11 +33,11 @@ test.describe('modes', () => {
         }
         await page.evaluate(() => document.getElementById('subject')!.setAttribute('view-mode', 'split'));
         await expect(root(page)).toHaveClass(/we-split/);
-        expect((await logLines(page, 'modes')).filter((l) => l.startsWith('view-mode-change'))).toEqual([]);
+        expect(await getViewModeChanges(page)).toEqual([]);
     });
 
     test('setViewMode() fires view-mode-change { viewMode, oldViewMode, source: api }; isSilent does not', async ({ page }) => {
-        await clearLog(page, 'modes');
+        await clearRecordings(page);
         await editor(page).evaluate((el: any) => el.setViewMode('split'));
         await expect(root(page)).toHaveClass(/we-split/);
         await expect(editor(page)).toHaveAttribute('view-mode', 'split');
@@ -43,9 +45,9 @@ test.describe('modes', () => {
         await editor(page).evaluate((el: any) => el.setViewMode('preview')); // already active
         await editor(page).evaluate((el: any) => el.setViewMode('edit', { isSilent: true }));
         await expect(root(page)).toHaveClass(/we-edit/);
-        expect((await logLines(page, 'modes')).filter((l) => l.startsWith('view-mode-change'))).toEqual([
-            'view-mode-change:split:edit:api',
-            'view-mode-change:preview:split:api',
+        expect(await getViewModeChanges(page)).toEqual([
+            { viewMode: 'split', oldViewMode: 'edit', source: 'api' },
+            { viewMode: 'preview', oldViewMode: 'split', source: 'api' },
         ]);
     });
 
@@ -58,7 +60,7 @@ test.describe('modes', () => {
         await expect(btn('view-edit')).not.toHaveAttribute('aria-label');
         await expect(btn('view-edit')).toHaveAccessibleName('Edit');
         await expect(btn('view-edit')).toHaveAttribute('aria-pressed', 'true');
-        await clearLog(page, 'modes');
+        await clearRecordings(page);
         await btn('view-split').click();
         await expect(root(page)).toHaveClass(/we-split/);
         await expect(btn('view-split')).toHaveAttribute('aria-pressed', 'true');
@@ -70,10 +72,10 @@ test.describe('modes', () => {
         await expect(zone.locator('[data-group="format"]')).toBeHidden();
         await btn('view-edit').click();
         await expect(pm(page)).toHaveAttribute('contenteditable', 'true');
-        expect((await logLines(page, 'modes')).filter((l) => l.startsWith('view-mode-change'))).toEqual([
-            'view-mode-change:split:edit:user',
-            'view-mode-change:preview:split:user',
-            'view-mode-change:edit:preview:user',
+        expect(await getViewModeChanges(page)).toEqual([
+            { viewMode: 'split', oldViewMode: 'edit', source: 'user' },
+            { viewMode: 'preview', oldViewMode: 'split', source: 'user' },
+            { viewMode: 'edit', oldViewMode: 'preview', source: 'user' },
         ]);
         // A silent assignment still moves the toggled state.
         await setMode(page, 'split');

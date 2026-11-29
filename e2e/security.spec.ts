@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, pm, call, selectText, toolbarButton } from './fixtures';
+import { test, expect, loadFixture, pm, call, selectText, toolbarButton, expectUnchanged } from './fixtures';
 
 // Security: stored HTML is parsed into an inert document (an <img onerror> never runs — F2);
 // link hrefs are limited to http(s) / mailto / tel / relative / #fragment on every input path and
@@ -24,9 +24,13 @@ test.describe('security', () => {
         await page.evaluate(() => {
             (document.getElementById('subject') as any).value = '<p><img src="x-missing-3.png" onerror="window.fixture.xss=(window.fixture.xss||0)+1"></p>';
         });
-        // Give a (wrongly) live-parsed image time to fail loading and fire its handler.
-        await page.waitForTimeout(300);
-        expect(await xss(page)).toBe(0);
+        // The rendered (sanitised) images request all three URLs; once every request has
+        // finished, a (wrongly) live-parsed image's error would fire within the watched window.
+        await expect
+            .poll(() => page.evaluate(() => new Set(performance.getEntriesByType('resource')
+                .map((entry) => entry.name.match(/x-missing(-\d)?\.png$/)?.[0]).filter(Boolean)).size))
+            .toBe(3);
+        expect(await expectUnchanged(() => xss(page))).toBe(0);
         expect(await call<string>(page, 'getHTML')).not.toContain('onerror');
     });
 
@@ -55,8 +59,7 @@ test.describe('security', () => {
         await expect(link).toHaveText('click me');
         expect(await link.getAttribute('href')).toBeNull();
         await link.click();
-        await page.waitForTimeout(100);
-        expect(await xss(page)).toBe(0);
+        expect(await expectUnchanged(() => xss(page))).toBe(0);
         expect(await call<string>(page, 'getHTML', [], 'readonly')).not.toContain('javascript:');
     });
 

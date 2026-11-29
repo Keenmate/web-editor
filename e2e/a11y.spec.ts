@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, pm, editor, selectText, caretAfter, markdown, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, editor, selectText, caretAfter, markdown, expectUnchanged, type Page } from './fixtures';
 
 // Accessibility (docs/accessibility.md): the editing surface is a named WAI-ARIA textbox with its
 // read-only / disabled state. Fixture: test/a11y.html.
@@ -108,7 +108,7 @@ test.describe('a11y — keyboard openers', () => {
         await page.keyboard.press('ArrowRight');
         await expect(buttons.nth(1)).toBeFocused();
         // A focus-shown tooltip takes the first Escape; wait for it, then two Escapes leave.
-        await page.waitForTimeout(600);
+        await expect(page.locator('km-editor#subject .we-tooltip.we-tooltip--visible')).toBeVisible();
         await page.keyboard.press('Escape');
         await page.keyboard.press('Escape');
         await expect(pm(page)).toBeFocused();
@@ -165,14 +165,19 @@ test.describe('a11y — keyboard openers', () => {
     });
 
     test('the native keyboard contextmenu is swallowed by core openMenu; a right-click still opens the menu (G21)', async ({ page, browserName }) => {
-        // Record every native contextmenu at the window (capture: before core's document listener decides).
+        // Keep every native contextmenu seen at the window (capture: before core's document listener
+        // decides). Not the devkit recorder: it serialises at dispatch, so in capture it would record
+        // defaultPrevented before core sets it — and core's stopPropagation hides the event from any
+        // later (bubble) listener. The event objects are kept and read after the dispatch.
         await page.evaluate(() => {
-            const w = window as any;
-            w.nativeMenus = [];
-            window.addEventListener('contextmenu', (e) => w.nativeMenus.push(e), true);
+            const hooks = (window as any).fixture;
+            hooks.nativeContextMenus = [];
+            window.addEventListener('contextmenu', (e) => hooks.nativeContextMenus.push(e), true);
         });
         const native = () =>
-            page.evaluate(() => (window as any).nativeMenus.map((e: MouseEvent) => ({ button: e.button, isPrevented: e.defaultPrevented })));
+            page.evaluate(() =>
+                (window as any).fixture.nativeContextMenus.map((e: MouseEvent) => ({ button: e.button, isPrevented: e.defaultPrevented }))
+            );
         // The ContextMenu key: Chromium raises its trusted `contextmenu` (button -1) on KEYUP, after our keydown opened the menu.
         await caretAfter(page, 'plain');
         await page.keyboard.press('ContextMenu');
@@ -187,14 +192,14 @@ test.describe('a11y — keyboard openers', () => {
 
         // Shift+F10: our keydown handler opens the menu (and prevents the key, so Chromium raises none); any that
         // comes is prevented.
-        await page.evaluate(() => ((window as any).nativeMenus.length = 0));
+        await page.evaluate(() => ((window as any).fixture.nativeContextMenus.length = 0));
         await caretAfter(page, 'plain');
         await page.keyboard.press('Shift+F10');
         await expect(menu(page)).toBeVisible();
         expect((await native()).every((e: { isPrevented: boolean }) => e.isPrevented)).toBe(true);
 
         // A right-click while it is open: a pointer menu — the editor opens its menu there (the native one prevented).
-        await page.evaluate(() => ((window as any).nativeMenus.length = 0));
+        await page.evaluate(() => ((window as any).fixture.nativeContextMenus.length = 0));
         const box = (await pm(page).locator('p').first().boundingBox())!;
         const before = (await menu(page).boundingBox())!;
         const px = box.x + box.width - 4;
@@ -309,16 +314,19 @@ test.describe('a11y — announcements', () => {
         await expect(region(page)).toHaveText('Split view');
         await page.evaluate(() => (document.getElementById('subject') as any).setViewMode('preview'));
         await expect(region(page)).toHaveText('Preview');
-        await page.evaluate(() => ((document.getElementById('subject') as any).viewMode = 'edit'));
-        await page.waitForTimeout(200);
-        await expect(region(page)).toHaveText('Preview');
+        await page.evaluate(async () => {
+            const el = document.getElementById('subject') as any;
+            el.viewMode = 'edit';
+            await el.whenSettled();
+        });
+        // An announcement clears the region at once and writes it 50 ms later (core announce()).
+        expect(await expectUnchanged(() => region(page).textContent())).toBe('Preview');
     });
 
     test("labels can reword or silence it ('')", async ({ page }) => {
         await page.evaluate(() => ((document.getElementById('subject') as any).labels = { 'ariaLabels.viewModeSplit': '' , 'ariaLabels.viewModeEdit': 'Editing' }));
         await page.evaluate(() => (document.getElementById('subject') as any).setViewMode('split'));
-        await page.waitForTimeout(200);
-        await expect(region(page)).toHaveCount(0);
+        expect(await expectUnchanged(() => region(page).count())).toBe(0);
         await page.evaluate(() => (document.getElementById('subject') as any).setViewMode('edit'));
         await expect(region(page)).toHaveText('Editing');
     });
@@ -330,7 +338,7 @@ test.describe('a11y — announcements', () => {
         await expect(bar).not.toHaveAttribute('role', /.*/);
         await caretAfter(page, 'plain');
         await page.keyboard.type(' more');
-        await page.waitForTimeout(200);
-        await expect(page.locator('[data-km-announcer]')).toHaveCount(0);
+        await expect(page.locator('km-editor#subject .ProseMirror')).toContainText('plain more');
+        expect(await expectUnchanged(() => page.locator('[data-km-announcer]').count())).toBe(0);
     });
 });

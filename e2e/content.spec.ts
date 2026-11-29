@@ -1,7 +1,10 @@
-import { test, expect, loadFixture, pm, call, markdown, logLines, clearLog, prop } from './fixtures';
+import { test, expect, loadFixture, pm, call, markdown, prop, clearRecordings, getRecordedEvents, type Page } from './fixtures';
 
 // Content I/O: the three input formats, the getters, setValue + change, value
-// reassignment, focus(). Fixture: test/content.html.
+// reassignment, focus(). Fixture: test/content.html (`ready` of every editor and
+// #subject's `change` { contentFormat, value } on the devkit event recorder).
+
+const getChanges = async (page: Page) => (await getRecordedEvents(page, 'change')).map((event) => event.detail);
 
 test.describe('content I/O', () => {
     test.beforeEach(async ({ page }) => loadFixture(page, 'content'));
@@ -38,13 +41,11 @@ test.describe('content I/O', () => {
     });
 
     test('setValue(v) parses in the active format and fires change { value, contentFormat }', async ({ page }) => {
-        await clearLog(page, 'content');
+        await clearRecordings(page);
         await call(page, 'setValue', ['## Replaced\n\nwith *text*']);
         await expect(pm(page).locator('h2')).toHaveText('Replaced');
         await expect(pm(page).locator('em')).toHaveText('text');
-        expect(await logLines(page, 'content')).toEqual([
-            `change:markdown:${JSON.stringify('## Replaced\n\nwith *text*')}`,
-        ]);
+        expect(await getChanges(page)).toEqual([{ contentFormat: 'markdown', value: '## Replaced\n\nwith *text*' }]);
     });
 
     test('setValue(v, fmt) parses in an explicit format (html / json)', async ({ page }) => {
@@ -56,12 +57,11 @@ test.describe('content I/O', () => {
         await expect(pm(page).locator('p')).toHaveText('From JSON');
         expect(await call(page, 'getJSON')).toEqual(doc);
         // The change detail still reports the element's active format.
-        const last = (await logLines(page, 'content')).at(-1)!;
-        expect(last).toBe(`change:markdown:${JSON.stringify('From JSON')}`);
+        expect((await getChanges(page)).at(-1)).toEqual({ contentFormat: 'markdown', value: 'From JSON' });
     });
 
     test('assigning `value` and setValue(v, fmt, { isSilent }) are silent; typing still fires change', async ({ page }) => {
-        await clearLog(page, 'content');
+        await clearRecordings(page);
         await page.evaluate(() => ((document.getElementById('subject') as any).value = '# Quiet\n\nbody'));
         await expect(pm(page).locator('h1')).toHaveText('Quiet');
         await call(page, 'setValue', ['<h2>Hush</h2>', 'html', { isSilent: true }]);
@@ -70,24 +70,22 @@ test.describe('content I/O', () => {
         await expect(pm(page).locator('h2')).toHaveText('Shh');
         await page.evaluate(() => ((document.getElementById('subject') as any).contentFormat = 'html'));
         await expect.poll(() => page.evaluate(() => (document.getElementById('subject') as any).contentFormat)).toBe('html');
-        expect((await logLines(page, 'content')).filter((l) => l.startsWith('change:'))).toEqual([]);
+        expect(await getChanges(page)).toEqual([]);
         // user interaction still fires
         await pm(page).locator('h2').click();
         await page.keyboard.press('End');
         await page.keyboard.type('!');
-        await expect.poll(async () => (await logLines(page, 'content')).filter((l) => l.startsWith('change:'))).toEqual([
-            `change:html:${JSON.stringify('<h2>Shh!</h2>')}`,
-        ]);
+        await expect.poll(() => getChanges(page)).toEqual([{ contentFormat: 'html', value: '<h2>Shh!</h2>' }]);
     });
 
     test('`value` property / attribute replace the document without re-firing ready', async ({ page }) => {
-        await clearLog(page, 'content');
+        await clearRecordings(page);
         await page.evaluate(() => ((document.getElementById('subject') as any).value = '# Second\n\nbody'));
         await expect(pm(page).locator('h1')).toHaveText('Second');
         expect(await markdown(page)).toBe('# Second\n\nbody');
         await page.evaluate(() => document.getElementById('subject')!.setAttribute('value', '# Third'));
         await expect(pm(page).locator('h1')).toHaveText('Third');
-        expect((await logLines(page, 'content')).filter((l) => l.endsWith(':ready'))).toEqual([]);
+        expect(await getRecordedEvents(page, 'ready')).toEqual([]);
         // The editor is still live after the rebuild.
         await pm(page).locator('h1').click();
         await page.keyboard.press('End');
@@ -96,11 +94,11 @@ test.describe('content I/O', () => {
     });
 
     test('`ready` fired once per editor; isReady + core `ready` attribute + :state(ready)', async ({ page }) => {
-        const lines = (await logLines(page, 'content')).filter((l) => l.endsWith(':ready'));
-        // `ready` may fire before the log listener attaches for parser-upgraded editors;
+        const readies = (await getRecordedEvents<string>(page, 'ready')).map((event) => event.detail);
+        // `ready` may fire before the recorder attaches for parser-upgraded editors;
         // what matters is it never fires twice.
         for (const id of ['md', 'html', 'json', 'subject']) {
-            expect(lines.filter((l) => l === `${id}:ready`).length).toBeLessThanOrEqual(1);
+            expect(readies.filter((readyId) => readyId === id).length).toBeLessThanOrEqual(1);
             expect(
                 await page.evaluate((i) => {
                     const el = document.getElementById(i) as any;

@@ -11,18 +11,12 @@
 
     <script type="module">
         import '/src/index.ts';
-        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        import { attachEventRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         ensureFixtureHooks();
-        const log = document.querySelector('[data-testid="links-log"]');
-        const el = document.getElementById('subject');
-        for (const type of ['change', 'view-mode-change', 'action']) {
-            el.addEventListener(type, (e) => {
-                const d = type === 'change' ? e.detail.contentFormat : type === 'view-mode-change' ? e.detail.viewMode : e.detail.action;
-                log.textContent += `${type}:${d}\n`;
-            });
-        }
-
+        attachEventRecorder(document.getElementById('subject'), ['change', 'view-mode-change', 'action'], {
+            mapDetail: (d, event) => event.type === 'change' ? d.contentFormat : event.type === 'view-mode-change' ? d.viewMode : d.action,
+        });
 
         markFixtureReady();
     </script>

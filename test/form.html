@@ -15,15 +15,18 @@
 
     <script type="module">
         import '/src/index.ts';
-        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        import { attachEventRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         ensureFixtureHooks();
         window.fixture.formBody = () => new FormData(document.getElementById('form')).getAll('body');
-        // Submission probe (value-format-error): count submits / invalid events, never navigate.
-        window.fixture.submits = 0;
-        window.fixture.invalids = 0;
-        document.getElementById('form').addEventListener('submit', (e) => { e.preventDefault(); window.fixture.submits++; });
-        document.getElementById('subject').addEventListener('invalid', () => window.fixture.invalids++);
+        // Submission probe: record submits and the editor's `invalid` / `change` / `value-format-error`;
+        // a submit never navigates.
+        const form = document.getElementById('form');
+        form.addEventListener('submit', (e) => e.preventDefault());
+        attachEventRecorder(form, ['submit']);
+        attachEventRecorder(document.getElementById('subject'), ['invalid', 'change', 'value-format-error'], {
+            mapDetail: (d, event) => event.type === 'value-format-error' ? { message: d.error.message, value: d.value } : d,
+        });
 
         markFixtureReady();
     </script>

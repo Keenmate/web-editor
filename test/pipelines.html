@@ -29,19 +29,19 @@ some plain text"></km-editor>
     <script type="module">
         import { defaultPlugins, definePlugin } from '/src/index.ts';
         import { toggleMark } from 'prosemirror-commands';
-        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        import { createCallRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         ensureFixtureHooks();
-        const log = document.querySelector('[data-testid="pipelines-log"]');
-        const say = (line) => (log.textContent += line + '\n');
+        // Each plugin stage's run is a call recorder named after it (window.fixture.calls); the stage context isn't recorded.
+        const recordStage = (name, run) => createCallRecorder(name, run, { mapArgs: () => [] });
         window.fixture.shouldHalt = true;
 
         const around = definePlugin({
             name: 'around',
             stages: {
                 bold: [
-                    { before: 'bold', stage: { id: 'log-before', run: () => (say('around:before'), { action: 'resolve' }) } },
-                    { after: 'bold', stage: { id: 'log-after', run: () => (say('around:after'), { action: 'resolve' }) } },
+                    { before: 'bold', stage: { id: 'log-before', run: recordStage('around:before', () => ({ action: 'resolve' })) } },
+                    { after: 'bold', stage: { id: 'log-after', run: recordStage('around:after', () => ({ action: 'resolve' })) } },
                 ],
             },
         });
@@ -51,12 +51,11 @@ some plain text"></km-editor>
                 bold: [{
                     stage: {
                         id: 'bold',
-                        run: (_c, rt) => {
-                            say('replace:run');
-                            return rt.runCommand((state, dispatch) => toggleMark(state.schema.marks.italic)(state, dispatch))
+                        run: recordStage('replace:run', (_c, rt) =>
+                            rt.runCommand((state, dispatch) => toggleMark(state.schema.marks.italic)(state, dispatch))
                                 ? { action: 'resolve' }
-                                : { action: 'halt' };
-                        },
+                                : { action: 'halt' }
+                        ),
                     },
                 }],
             },
@@ -68,10 +67,9 @@ some plain text"></km-editor>
                     before: 'bold',
                     stage: {
                         id: 'gate',
-                        run: () => {
-                            say('halt:gate');
-                            return window.fixture.shouldHalt ? { action: 'halt', reason: 'gated' } : { action: 'resolve' };
-                        },
+                        run: recordStage('halt:gate', () =>
+                            window.fixture.shouldHalt ? { action: 'halt', reason: 'gated' } : { action: 'resolve' }
+                        ),
                     },
                 }],
             },

@@ -1,4 +1,4 @@
-import { test, expect, loadFixture } from './fixtures';
+import { test, expect, loadFixture, attachEventRecorder, getRecordedEvents } from './fixtures';
 
 test.describe('<km-editor>', () => {
   test('renders the value as a ProseMirror document', async ({ page }) => {
@@ -12,13 +12,11 @@ test.describe('<km-editor>', () => {
     await loadFixture(page, 'fixture');
     const editorRoot = page.locator('#subject .ProseMirror');
     await expect(editorRoot.locator('h1')).toHaveText('Hello');
-    const changeFired = page.evaluate(
-      () => new Promise<boolean>((resolve) => document.getElementById('subject')!.addEventListener('change', () => resolve(true), { once: true }))
-    );
+    await attachEventRecorder(page.locator('#subject'), ['change']);
     await editorRoot.locator('h1').click();
     await page.keyboard.press('End');
     await page.keyboard.type(' world');
-    expect(await changeFired).toBe(true);
+    await expect.poll(async () => (await getRecordedEvents(page, 'change')).length).toBeGreaterThan(0);
     const markdown = await page.evaluate(() => (document.getElementById('subject') as unknown as { value: string }).value);
     expect(markdown).toContain('# Hello world');
   });

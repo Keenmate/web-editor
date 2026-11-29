@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, editor, pm, selectText, markdown, toolbarButton } from './fixtures';
+import { test, expect, loadFixture, editor, pm, selectText, markdown, toolbarButton, getRecordedCalls } from './fixtures';
 
 const menu = (page: any) => page.locator('km-editor#subject .we-context-menu');
 
@@ -32,10 +32,10 @@ test.describe('icons', () => {
 
     test('a built-in name is masked and never reaches a hook', async ({ page }) => {
         await expect(button(page, 'builtin').locator('.km-icon')).toHaveCount(1);
-        const calls = await page.evaluate(() => (window as any).fixture.iconCalls);
-        expect(calls.element).not.toContain('check');
-        expect(calls.page).not.toContain('check');
-        expect(calls.element).toContain('mine');
+        const getIconNames = async (hook: string) => (await getRecordedCalls<[string]>(page, hook)).map((call) => call.args[0]);
+        expect(await getIconNames('element.renderIconCallback')).not.toContain('check');
+        expect(await getIconNames('components.renderIconCallback')).not.toContain('check');
+        expect(await getIconNames('element.renderIconCallback')).toContain('mine');
     });
 
     test('a context-menu item icon is answered by the element hook (ctx.item present)', async ({ page }) => {

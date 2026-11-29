@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, pm, editor, markdown, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, editor, markdown, attachEventRecorder, getRecordedEvents, type Page } from './fixtures';
 
 // readonly: typing ignored, editing toolbar hidden (only the view-mode group stays), native context menu (no custom menu);
 // removing the attribute re-enables. Fixture: test/readonly.html
@@ -90,14 +90,13 @@ test.describe('readonly', () => {
         });
         expect(selected).toBe('Locked body text');
         // … and copy goes through: ProseMirror fills the clipboard, or the browser copies the selection natively.
-        await page.evaluate(() => {
-            (window as any).copied = null;
-            document.addEventListener('copy', (e) => {
-                (window as any).copied = e.defaultPrevented ? (e.clipboardData?.getData('text/plain') ?? '') : 'native';
-            });
+        await attachEventRecorder(page, ['copy'], {
+            shouldPrintToLog: false,
+            mapDetail: (_detail, event) =>
+                event.defaultPrevented ? ((event as ClipboardEvent).clipboardData?.getData('text/plain') ?? '') : 'native',
         });
         await page.keyboard.press('ControlOrMeta+c');
-        await expect.poll(() => page.evaluate(() => (window as any).copied)).toMatch(/^(native|Locked\s+body text)$/);
+        await expect.poll(async () => (await getRecordedEvents(page, 'copy')).at(-1)?.detail).toMatch(/^(native|Locked\s+body text)$/);
         expect(await markdown(page)).toBe('# Locked\n\nbody text');
     });
 

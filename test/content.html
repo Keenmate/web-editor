@@ -21,10 +21,9 @@ First paragraph."></km-editor>
 
     <script type="module">
         import '/src/index.ts';
-        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        import { attachEventRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         ensureFixtureHooks();
-        const log = document.querySelector('[data-testid="content-log"]');
         const json = {
             type: 'doc',
             content: [
@@ -43,11 +42,10 @@ First paragraph."></km-editor>
             ],
         };
         document.getElementById('json').value = JSON.stringify(json);
-        for (const el of document.querySelectorAll('km-editor')) {
-            el.addEventListener('ready', () => (log.textContent += `${el.id}:ready\n`));
-        }
-        const subject = document.getElementById('subject');
-        subject.addEventListener('change', (e) => (log.textContent += `change:${e.detail.contentFormat}:${JSON.stringify(e.detail.value)}\n`));
+        for (const el of document.querySelectorAll('km-editor')) attachEventRecorder(el, ['ready'], { mapDetail: () => el.id });
+        attachEventRecorder(document.getElementById('subject'), ['change'], {
+            mapDetail: (d) => ({ contentFormat: d.contentFormat, value: d.value }),
+        });
 
         markFixtureReady();
     </script>

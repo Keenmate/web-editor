@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, type Page } from './fixtures';
+import { test, expect, loadFixture, getRecordedCalls, expectUnchanged, type Page } from './fixtures';
 
 // Pending loader = core renderLoader() (SPEC §12.14): default `.we__loader`, the page-wide
 // window.components.renderLoadingCallback, the instance renderLoadingCallback (wins).
@@ -73,8 +73,9 @@ test.describe('pending loader', () => {
 
     test('no loader while an interactive stage waits for the user; it shows once work runs again', async ({ page }) => {
         await page.evaluate(() => (window as any).fixture.runAsk());
-        await page.waitForTimeout(300); // threshold is 0 — a working run would show the loader by now
-        await expect(slot(page)).toBeHidden();
+        // The dialog is open (the host got the request); threshold is 0 — a working run would show the loader now.
+        await expect.poll(async () => (await getRecordedCalls(page, 'request')).map((call) => call.args)).toEqual([['pick']]);
+        expect(await expectUnchanged(() => slot(page).isVisible())).toBe(false);
         await page.evaluate(() => (window as any).fixture.answerDialog());
         await expect(slot(page)).toBeVisible(); // the upload stage is working
         await expect(slot(page).locator('.we__loader')).toBeVisible();

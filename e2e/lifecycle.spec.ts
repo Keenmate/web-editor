@@ -1,10 +1,13 @@
-import { test, expect, loadFixture, pm, call, markdown, html, logLines, clearLog, selectText, type Page } from './fixtures';
+import {
+    test, expect, loadFixture, pm, call, markdown, html, selectText, type Page,
+    clearRecordings, expectUnchanged, getRecordedEvents,
+} from './fixtures';
 
 // Lifecycle (decision D1): core's build-once + activate/deactivate model — a DOM
 // move keeps content (incl. tables), undo history and selection; `plugins`
 // reassignment keeps content; setValue before connect is honoured; a `format`
 // change while detached is applied correctly; `ready` fires once; destroy().
-// Fixture: test/lifecycle.html.
+// Fixture: test/lifecycle.html (#subject's `ready` / `change` on the devkit event recorder).
 
 const TABLE_HTML =
     '<p>Before</p><table><tbody><tr><th><p>H1</p></th><th><p>H2</p></th></tr><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>After</p>';
@@ -140,8 +143,7 @@ test.describe('lifecycle', () => {
         const count = await page.evaluate(async () => {
             const el = document.createElement('km-editor') as any;
             el.id = 'fresh';
-            let ready = 0;
-            el.addEventListener('ready', () => ready++);
+            (window as any).fixture.kit.attachEventRecorder(el, ['ready']);
             el.value = '# One';
             document.getElementById('a')!.appendChild(el);
             await el.whenSettled();
@@ -151,9 +153,10 @@ test.describe('lifecycle', () => {
             el.plugins = [...(window as any).fixture.defaultPlugins()];
             document.getElementById('a')!.appendChild(el);
             await el.whenSettled();
-            return { ready, isReady: el.isReady, md: el.getMarkdown() };
+            return { isReady: el.isReady, md: el.getMarkdown() };
         });
-        expect(count).toEqual({ ready: 1, isReady: true, md: '# Two' });
+        expect(count).toEqual({ isReady: true, md: '# Two' });
+        expect(await getRecordedEvents(page, { name: 'ready', currentTarget: '#fresh' })).toHaveLength(1);
     });
 
     test('DOM move keeps the split output panel scroll position (core keepScrollAcrossMove)', async ({ page }) => {
@@ -179,11 +182,10 @@ test.describe('lifecycle', () => {
     });
 
     test('a move does not fire change', async ({ page }) => {
-        await clearLog(page, 'lifecycle');
+        await clearRecordings(page);
         await move(page);
         await move(page, 'a');
-        await page.waitForTimeout(50);
-        expect(await logLines(page, 'lifecycle')).toEqual([]);
+        expect(await expectUnchanged(() => getRecordedEvents(page))).toEqual([]);
     });
 
     test('a detached editor releases its document listeners; reconnect restores them', async ({ page, browserName }) => {

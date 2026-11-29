@@ -16,16 +16,11 @@ First paragraph."></km-editor>
 
     <script type="module">
         import { defaultPlugins } from '/src/index.ts';
-        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        import { attachEventRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         ensureFixtureHooks();
         window.fixture.defaultPlugins = defaultPlugins;
-        const log = document.querySelector('[data-testid="lifecycle-log"]');
-        window.fixture.track = (el) => {
-            el.addEventListener('ready', () => (log.textContent += `${el.id}:ready\n`));
-            el.addEventListener('change', () => (log.textContent += `${el.id}:change\n`));
-        };
-        window.fixture.track(document.getElementById('subject'));
+        attachEventRecorder(document.getElementById('subject'), ['ready', 'change']);
         /** Move #subject into #b (or back). */
         window.fixture.move = (to = 'b') => document.getElementById(to).appendChild(document.getElementById('subject'));
 

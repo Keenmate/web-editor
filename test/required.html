@@ -17,12 +17,13 @@
 
     <script type="module">
         import '/src/index.ts';
-        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        import { attachEventRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         ensureFixtureHooks();
-        // Submission probe: count submits, never navigate.
-        window.fixture.submits = 0;
-        document.getElementById('form').addEventListener('submit', (e) => { e.preventDefault(); window.fixture.submits++; });
+        // Submission probe: record submits, never navigate.
+        const form = document.getElementById('form');
+        form.addEventListener('submit', (e) => e.preventDefault());
+        attachEventRecorder(form, ['submit']);
 
         markFixtureReady();
     </script>

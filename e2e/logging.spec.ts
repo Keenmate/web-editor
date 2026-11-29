@@ -1,21 +1,19 @@
-import { test, expect, loadFixture, editor } from './fixtures';
+import { test, expect, loadFixture, editor, pm, expectUnchanged } from './fixtures';
 
 // Logging: silent by default; enabling via the global API (window.components)
 // makes the EDITOR:* categories log. Fixture: test/logging.html.
 
 test.describe('logging', () => {
-    test('silent by default — no console output from the editor while it builds', async ({ page }) => {
-        const lines: string[] = [];
-        page.on('console', (m) => lines.push(`${m.type()}: ${m.text()}`));
+    test('silent by default — no console output from the editor while it builds', async ({ page, consoleMessages }) => {
+        const getEditorLines = () => consoleMessages.map((m) => `${m.type}: ${m.text}`).filter((l) => /EDITOR|km-editor/.test(l));
         await loadFixture(page, 'logging');
         await editor(page).evaluate((el: any) => (el.defaultValue = '# again')); // a rebuild
-        await page.waitForTimeout(50);
-        expect(lines.filter((l) => /EDITOR|km-editor/.test(l))).toEqual([]);
+        await expect(pm(page).locator('h1')).toHaveText('again');
+        expect(await expectUnchanged(getEditorLines)).toEqual([]);
     });
 
-    test('global logging controls enable the categories', async ({ page }) => {
-        const lines: string[] = [];
-        page.on('console', (m) => lines.push(m.text()));
+    test('global logging controls enable the categories', async ({ page, consoleMessages }) => {
+        const getBuiltLines = () => consoleMessages.map((m) => m.text).filter((l) => l.includes('engine built'));
         await loadFixture(page, 'logging');
         const cats = await page.evaluate(() => {
             const g = (window as any).components['km-editor'].logging;
@@ -25,12 +23,12 @@ test.describe('logging', () => {
         expect(cats).toEqual(expect.arrayContaining(['enableLogging', 'disableLogging']));
         // The INIT category logs every engine build — trigger one.
         await editor(page).evaluate((el: any) => (el.defaultValue = '# rebuilt'));
-        await expect.poll(() => lines.filter((l) => l.includes('engine built'))).toHaveLength(1);
-        expect(lines.find((l) => l.includes('engine built'))).toMatch(/EDITOR:INIT/);
+        await expect.poll(() => getBuiltLines()).toHaveLength(1);
+        expect(getBuiltLines()[0]).toMatch(/EDITOR:INIT/);
         // …and disabling silences it again.
         await page.evaluate(() => (window as any).components['km-editor'].logging.disableLogging());
         await editor(page).evaluate((el: any) => (el.defaultValue = '# quiet'));
-        await page.waitForTimeout(50);
-        expect(lines.filter((l) => l.includes('engine built'))).toHaveLength(1);
+        await expect(pm(page).locator('h1')).toHaveText('quiet'); // rebuilt — silently
+        expect(await expectUnchanged(() => getBuiltLines().length)).toBe(1);
     });
 });

@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, editor, pm, selectText, type Page } from './fixtures';
+import { test, expect, loadFixture, editor, pm, selectText, attachEventRecorder, getRecordedEvents, expectUnchanged, type Page } from './fixtures';
 
 // Context menu: opens at the pointer on right-click, dismisses on Escape /
 // outside pointerdown / after activating an item, runs commands; read-only gets
@@ -62,9 +62,11 @@ test.describe('context menu', () => {
 
     test('read-only: no custom menu', async ({ page }) => {
         await editor(page).evaluate((el) => el.setAttribute('readonly', ''));
+        // The editor opens its menu inside the contextmenu listener and cancels the event; read-only leaves it alone.
+        await attachEventRecorder(page, ['contextmenu'], { shouldPrintToLog: false, mapDetail: (_detail, event) => event.defaultPrevented });
         await pm(page).locator('p').click({ button: 'right' });
-        await page.waitForTimeout(100);
-        await expect(menu(page)).toBeHidden();
+        await expect.poll(async () => (await getRecordedEvents(page, 'contextmenu')).map((event) => event.detail)).toEqual([false]);
+        expect(await expectUnchanged(() => menu(page).isVisible())).toBe(false);
     });
 
     test('becoming read-only while open closes it', async ({ page }) => {
@@ -160,7 +162,7 @@ test.describe('context menu', () => {
         await expect(menu(page)).toBeHidden();
         await expect(pm(page).locator('p strong')).toHaveText('words');
         expect(await editor(page).evaluate((el) => el.shadowRoot!.activeElement?.classList.contains('ProseMirror'))).toBe(true);
-        await expect(page.getByTestId('context-menu-log')).toContainText('action:bold');
+        await expect.poll(async () => (await getRecordedEvents(page, 'action')).map((event) => event.detail)).toContain('bold');
     });
 
     test('keyboard: Space toggles the focused item; the toggle reflects on reopen', async ({ page }) => {
@@ -183,7 +185,7 @@ test.describe('context menu', () => {
         await expect(redo).toHaveAttribute('aria-disabled', 'true');
         await redo.click({ force: true });
         await expect(menu(page)).toBeVisible();
-        await expect(page.getByTestId('context-menu-log')).not.toContainText('action:redo');
+        expect(await expectUnchanged(async () => (await getRecordedEvents(page, 'action')).map((event) => event.detail))).toEqual([]);
     });
 
     test('Escape with focus in the menu closes it and returns focus to the editor', async ({ page }) => {
@@ -235,8 +237,7 @@ test.describe('context menu', () => {
         await expect(menu(page)).toBeVisible();
         await page.mouse.move(5, 600);
         await page.mouse.wheel(0, 100);
-        await page.waitForTimeout(300);
-        await expect(menu(page)).toBeVisible();
+        expect(await expectUnchanged(() => menu(page).isVisible())).toBe(true);
     });
 
     test('moving the element closes the open menu', async ({ page }) => {

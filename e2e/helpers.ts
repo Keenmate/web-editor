@@ -94,13 +94,3 @@ export async function caretAfter(page: Page, text: string, id = 'subject'): Prom
     );
     expect(ok, `text "${text}" found in the document`).toBe(true);
 }
-
-/** Lines appended to the fixture's `<pre data-testid="<area>-log">`. */
-export async function logLines(page: Page, area: string): Promise<string[]> {
-    const text = (await page.locator(`[data-testid="${area}-log"]`).textContent()) ?? '';
-    return text.split('\n').filter(Boolean);
-}
-
-/** Empty an event-log `<pre>`. */
-export const clearLog = (page: Page, area: string): Promise<void> =>
-    page.evaluate((a) => void (document.querySelector(`[data-testid="${a}-log"]`)!.textContent = ''), area);

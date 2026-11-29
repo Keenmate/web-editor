@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, editor, pm, toolbarButton, selectText, type Page } from './fixtures';
+import { test, expect, loadFixture, editor, pm, toolbarButton, selectText, getRecordedCalls, type Page } from './fixtures';
 
 // Theming: per-instance `data-theme` flips color-scheme so every light-dark() token
 // resolves dark; `--we-accent` drives the active button colour; the retired `theme`
@@ -81,16 +81,19 @@ test.describe('custom styles', () => {
     });
 
     test('getCustomStylesCallback wins over customStyles and gets the context; clearing removes the CSS', async ({ page }) => {
-        const hasController = await editor(page, 'light').evaluate((el: any) => {
-            let seen = false;
+        await editor(page, 'light').evaluate((el: any) => {
             el.customStyles = '.ProseMirror { letter-spacing: 5px; }';
-            el.getCustomStylesCallback = (ctx: any) => {
-                seen = !!ctx.controller && ctx.element === el;
-                return '.ProseMirror { letter-spacing: 7px; }';
-            };
-            return el.whenSettled().then(() => seen);
+            el.getCustomStylesCallback = (window as any).fixture.kit.createCallRecorder(
+                'getCustomStylesCallback',
+                () => '.ProseMirror { letter-spacing: 7px; }',
+                { mapArgs: (ctx: any) => [!!ctx.controller && ctx.element === el] }
+            );
+            return el.whenSettled();
         });
-        expect(hasController).toBe(true);
+        // Called, with the controller and this element in its ctx.
+        const calls = await getRecordedCalls<[boolean]>(page, 'getCustomStylesCallback');
+        expect(calls.length).toBeGreaterThan(0);
+        expect(calls.map((call) => call.args[0])).not.toContain(false);
         await expect.poll(() => spacing(page, 'light')).toBe('7px');
         await editor(page, 'light').evaluate((el: any) => (el.getCustomStylesCallback = null));
         await expect.poll(() => spacing(page, 'light')).toBe('5px');

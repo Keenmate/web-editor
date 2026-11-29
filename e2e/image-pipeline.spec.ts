@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, pm, logLines, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, getRecordedTimeline, type Page } from './fixtures';
 
 // Image pipeline (`image:browser:pick`): the host picker via interactionHost,
 // lock-change around the run, `imageBase64Plugin` splicing a to-base64 stage that
@@ -17,6 +17,14 @@ const pickButton = (page: Page, id: string) =>
 // ProseMirror adds an `img.ProseMirror-separator` after a trailing inline node.
 const IMG = 'img:not(.ProseMirror-separator)';
 
+/** The run as it happened: `<editor id>:lock:<isLocked>` per lock-change, `request:<kind>` per host request. */
+const getRunTimeline = async (page: Page): Promise<string[]> =>
+    (await getRecordedTimeline(page)).map((entry) =>
+        entry.kind === 'event'
+            ? `${entry.currentTarget.replace(/^<km-editor#(.+)>$/, '$1')}:lock:${entry.detail}`
+            : `${entry.name}:${entry.args[0]}`
+    );
+
 test.describe('image pipeline', () => {
     test.beforeEach(async ({ page }) => {
         await page.route('**/__px.png', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
@@ -29,7 +37,7 @@ test.describe('image pipeline', () => {
         const img = pm(page, 'plain').locator(IMG);
         await expect(img).toHaveAttribute('src', /\/__px\.png$/);
         await expect(img).toHaveAttribute('alt', 'pixel');
-        await expect.poll(() => logLines(page, 'image-pipeline')).toEqual([
+        await expect.poll(() => getRunTimeline(page)).toEqual([
             'plain:lock:true',
             'request:cloud-picker',
             'plain:lock:false',
@@ -48,11 +56,9 @@ test.describe('image pipeline', () => {
         await page.evaluate(() => ((window as any).fixture.pick = { isCancelled: true }));
         await pm(page, 'b64').locator('p').click();
         await pickButton(page, 'b64').click();
-        await expect.poll(async () => (await logLines(page, 'image-pipeline')).filter((l) => l.startsWith('request'))).toHaveLength(1);
-        await page.waitForTimeout(200);
+        // The run is over once the lock is released (the pipeline's finally) — an insert would have happened by then.
+        await expect.poll(() => getRunTimeline(page)).toEqual(['b64:lock:true', 'request:cloud-picker', 'b64:lock:false']);
         await expect(pm(page, 'b64').locator(IMG)).toHaveCount(0);
-        const locks = (await logLines(page, 'image-pipeline')).filter((l) => l.startsWith('b64:lock'));
-        expect(locks.at(-1) ?? 'b64:lock:false').toBe('b64:lock:false');
         await expect(pm(page, 'b64')).toHaveAttribute('contenteditable', 'true');
     });
 });

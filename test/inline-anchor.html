@@ -15,16 +15,11 @@ plain words here"></km-editor>
     <script type="module">
         import '/src/index.ts';
         import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        import { recordEditorEvents } from './editor-event-log.js';
 
         ensureFixtureHooks();
-        const log = document.querySelector('[data-testid="inline-anchor-log"]');
         const el = document.getElementById('subject');
-        for (const type of ['change', 'view-mode-change', 'action']) {
-            el.addEventListener(type, (e) => {
-                const d = type === 'change' ? e.detail.contentFormat : type === 'view-mode-change' ? e.detail.viewMode : e.detail.action;
-                log.textContent += `${type}:${d}\n`;
-            });
-        }
+        recordEditorEvents(el);
 
 
         markFixtureReady();

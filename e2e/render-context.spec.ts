@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, pm, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, attachEventRecorder, getRecordedEvents, getRecordedCalls, type Page } from './fixtures';
 
 // Render-callback ctx (the web-treeview / web-multiselect shape): every editor callback ctx carries `labels`
 // (core createLabelsView), `isReadonly` and `isDisabled` (the effective state), and a change of one of them
@@ -9,20 +9,24 @@ async function open(page: Page): Promise<void> {
   await loadFixture(page, 'render-context');
 }
 
+/** What the last recorded call of a callback showed (its ctx: `<buttons.ok>|<isReadonly>|<isDisabled>`). */
+const getLastShown = async (page: Page, callbackName: string): Promise<string | undefined> =>
+  (await getRecordedCalls<[string]>(page, callbackName)).at(-1)?.args[0];
+
 /** What each callback last showed: `<buttons.ok>|<isReadonly>|<isDisabled>`. */
-const outputs = (page: Page) =>
-  page.evaluate(() => {
+const outputs = async (page: Page) => ({
+  ...(await page.evaluate(() => {
     const el = document.getElementById('subject') as any;
     const root = el.shadowRoot as ShadowRoot;
-    const rc = (window as any).fixture.rc;
     return {
       status: root.querySelector('[data-status="rc"]')?.textContent ?? null,
       item: root.querySelector('[data-id="rc-item"]')?.textContent?.trim() ?? null,
-      command: rc.command as string,
       format: (el.querySelector('input[type="hidden"]') as HTMLInputElement | null)?.value ?? null,
-      styles: rc.styles as string,
     };
-  });
+  })),
+  command: await getLastShown(page, 'rc-noop.getIsEnabledCallback'),
+  styles: await getLastShown(page, 'getCustomStylesCallback'),
+});
 
 /** Settle a write: the element's flush, then the next frame. */
 const set = (page: Page, write: string) =>
@@ -49,13 +53,12 @@ test.describe('render-callback ctx: labels / isReadonly / isDisabled', () => {
     expect(out.format).toBe('format:OK|false|false:Some plain text here.');
     expect(out.styles).toBe('OK|false|false');
     // Non-enumerable, like controller / element / label: the action detail's JSON stays data only.
-    const keys = await page.evaluate(async () => {
-      const el = document.getElementById('subject') as any;
-      const fired = new Promise<any>((resolve) => el.addEventListener('action', (e: CustomEvent) => resolve(e.detail), { once: true }));
-      (el.shadowRoot.querySelector('[data-id="rc-item"]') as HTMLElement).click();
-      const detail = await fired;
-      return { keys: Object.keys(detail), has: 'labels' in detail && 'isReadonly' in detail && 'isDisabled' in detail };
+    await attachEventRecorder(page.locator('km-editor#subject'), ['action'], {
+      mapDetail: (detail) => ({ keys: Object.keys(detail), has: 'labels' in detail && 'isReadonly' in detail && 'isDisabled' in detail }),
     });
+    await page.evaluate(() => (document.getElementById('subject')!.shadowRoot!.querySelector('[data-id="rc-item"]') as HTMLElement).click());
+    await expect.poll(async () => (await getRecordedEvents(page, 'action')).length).toBe(1);
+    const [{ detail: keys }] = await getRecordedEvents<{ keys: string[]; has: boolean }>(page, 'action');
     expect(keys.keys).not.toContain('labels');
     expect(keys.keys).not.toContain('isReadonly');
     expect(keys.has).toBe(true);
@@ -118,10 +121,9 @@ test.describe('render-callback ctx: labels / isReadonly / isDisabled', () => {
   });
 
   test('an unrelated input change runs no element-level callback', async ({ page }) => {
-    const before = await page.evaluate(() => ({ ...(window as any).fixture.rc.calls }));
-    await set(page, `el.anchor = '#nowhere'`);
-    const after = await page.evaluate(() => ({ ...(window as any).fixture.rc.calls }));
-    expect(after.format).toBe(before.format);
-    expect(after.styles).toBe(before.styles);
+    // Forget the build's calls in the same task as the write, so only the write's own calls count.
+    await set(page, `window.fixture.calls.length = 0; el.anchor = '#nowhere'`);
+    expect(await getRecordedCalls(page, 'getValueFormatCallback')).toEqual([]);
+    expect(await getRecordedCalls(page, 'getCustomStylesCallback')).toEqual([]);
   });
 });

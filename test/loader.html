@@ -14,7 +14,7 @@
     <script type="module">
         import { defaultPlugins } from '/src/index.ts';
         import { getEditorEngine } from '/src/web-component.ts';
-        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        import { createCallRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         ensureFixtureHooks();
         let release = () => {};
@@ -42,7 +42,12 @@
         const el = document.getElementById('subject');
         el.plugins = [...defaultPlugins(), slow];
         // A host dialog (like a cloud-image picker) that stays open until answerDialog().
-        el.interactionHost = { request: () => new Promise((r) => (answer = () => r({ isCancelled: false }))) };
+        // Its requests are recorded (→ ctx.kind), so a spec knows the dialog is open.
+        el.interactionHost = {
+            request: createCallRecorder('request', () => new Promise((r) => (answer = () => r({ isCancelled: false }))), {
+                mapArgs: (ctx) => [ctx.kind],
+            }),
+        };
         window.fixture.runSlow = () => getEditorEngine(el).run('slow:run');
         window.fixture.releaseSlow = () => release();
         window.fixture.runAsk = () => getEditorEngine(el).run('ask:run');

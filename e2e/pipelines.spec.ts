@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, pm, selectText, toolbarButton, logLines, clearLog, type Page } from './fixtures';
+import { test, expect, loadFixture, pm, selectText, toolbarButton, getRecordedCalls, clearRecordings, expectUnchanged, type Page } from './fixtures';
 
 // Command pipelines: plugin stages spliced before / after / in place of a
 // command's stage run on the toolbar AND the keymap path; a halting stage cancels.
@@ -10,31 +10,33 @@ const bold = async (page: Page, id: string, via: 'toolbar' | 'key') => {
     else await page.keyboard.press('Control+b');
 };
 
+/** The plugin stages that ran, in order (the page's stage call recorders). */
+const getStageRuns = async (page: Page): Promise<string[]> => (await getRecordedCalls(page)).map((call) => call.name);
+
 test.describe('pipelines', () => {
     test.beforeEach(async ({ page }) => {
         await loadFixture(page, 'pipelines');
-        await clearLog(page, 'pipelines');
+        await clearRecordings(page);
     });
 
     for (const via of ['toolbar', 'key'] as const) {
         test(`before + after stages wrap the command (${via})`, async ({ page }) => {
             await bold(page, 'around', via);
             await expect(pm(page, 'around').locator('strong')).toHaveText('plain');
-            expect(await logLines(page, 'pipelines')).toEqual(['around:before', 'around:after']);
+            expect(await getStageRuns(page)).toEqual(['around:before', 'around:after']);
         });
 
         test(`a same-id stage replaces the command (${via})`, async ({ page }) => {
             await bold(page, 'replace', via);
             await expect(pm(page, 'replace').locator('em')).toHaveText('plain');
             await expect(pm(page, 'replace').locator('strong')).toHaveCount(0);
-            expect(await logLines(page, 'pipelines')).toEqual(['replace:run']);
+            expect(await getStageRuns(page)).toEqual(['replace:run']);
         });
 
         test(`a halting stage cancels the command (${via})`, async ({ page }) => {
             await bold(page, 'halt', via);
-            await page.waitForTimeout(50);
-            await expect(pm(page, 'halt').locator('strong')).toHaveCount(0);
-            expect(await logLines(page, 'pipelines')).toEqual(['halt:gate']);
+            expect(await getStageRuns(page)).toEqual(['halt:gate']);
+            expect(await expectUnchanged(() => pm(page, 'halt').locator('strong').count())).toBe(0);
             // Gate open → the command runs.
             await page.evaluate(() => ((window as any).fixture.shouldHalt = false));
             await bold(page, 'halt', via);
@@ -46,6 +48,6 @@ test.describe('pipelines', () => {
         await selectText(page, 'plain', 'around');
         await page.evaluate(() => (document.getElementById('around') as any).controller.runCommand('bold'));
         await expect(pm(page, 'around').locator('strong')).toHaveText('plain');
-        expect(await logLines(page, 'pipelines')).toEqual(['around:before', 'around:after']);
+        expect(await getStageRuns(page)).toEqual(['around:before', 'around:after']);
     });
 });

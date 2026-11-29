@@ -1,20 +1,39 @@
-import { test, expect, loadFixture, selectText, type Page, modCap } from './fixtures';
+import {
+  test, expect, loadFixture, selectText, type Page, modCap,
+  clearRecordings, expectUnchanged, getRecordedCalls, getRecordedEvents, getRecordedTimeline,
+} from './fixtures';
 
 // Interaction model (web-components-core /actions): events + on* twins sharing
 // one detail, controller/element on every detail and ctx (non-enumerable), the
 // el.controller facade, toolbar / selection-toolbar / context-menu items as core
 // action items (`action` event, onClick, beforeActionCallback veto).
-// Fixture: test/interaction.html.
+// Fixture: test/interaction.html (twins, item callbacks and the `action` / `change`
+// events on the devkit recorders; identity facts are mapped in the page).
 
-type Log = Array<Record<string, unknown>>;
+type Facts = Record<string, unknown>;
 
 async function open(page: Page): Promise<void> {
   await loadFixture(page, 'interaction');
   await expect(page.locator('#subject .ProseMirror h1')).toHaveText('Hello');
 }
 
-const log = (page: Page) => page.evaluate(() => (window as any).fixture.ix.log as Log);
-const clearLog = (page: Page) => page.evaluate(() => ((window as any).fixture.ix.log.length = 0));
+const ACTIVATION_NAMES = ['beforeActionCallback', 'onClick', 'onAction', 'action'];
+
+/** The activation callbacks and `action` events, in order: a call → its mapped facts, an event → action + composed. */
+async function getActivations(page: Page): Promise<Facts[]> {
+  return (await getRecordedTimeline(page))
+    .filter((entry) => ACTIVATION_NAMES.includes(entry.name))
+    .map((entry) =>
+      entry.kind === 'call'
+        ? { call: entry.name, ...(entry.args[0] as Facts) }
+        : { event: entry.name, action: (entry.detail as Facts).action, composed: entry.composed }
+    );
+}
+
+/** The mapped first argument of the last call of `name`. */
+async function getLastCallFacts(page: Page, name: string): Promise<Facts | undefined> {
+  return (await getRecordedCalls<[Facts]>(page, name)).at(-1)?.args[0];
+}
 
 const selectPlain = (page: Page) => selectText(page, 'plain');
 
@@ -22,8 +41,9 @@ test.describe('interaction model', () => {
   test.beforeEach(async ({ page }) => open(page));
 
   test('ready: twin gets the detail with controller + element, non-enumerable', async ({ page }) => {
-    const ready = (await log(page)).find((e) => e.kind === 'onReady');
-    expect(ready).toEqual({ kind: 'onReady', keys: [], json: '{}', isElement: true, hasController: true });
+    expect((await getRecordedCalls(page, 'onReady')).map((call) => call.args)).toEqual([
+      [{ keys: [], json: '{}', isElement: true, hasController: true }],
+    ]);
   });
 
   test('controller is the public facade; the engine is not exposed', async ({ page }) => {
@@ -60,71 +80,77 @@ test.describe('interaction model', () => {
     await page.locator('#subject .ProseMirror h1').click();
     await page.keyboard.press('End');
     await page.keyboard.type('!');
-    const d = await page.evaluate(() => {
-      const c = (window as any).fixture.ix.lastChange;
-      const el = document.getElementById('subject') as any;
-      return { keys: Object.keys(c).sort(), value: c.value, contentFormat: c.contentFormat, ok: c.controller === el.controller && c.element === el };
-    });
-    expect(d.keys).toEqual(['contentFormat', 'value']);
-    expect(d.value).toContain('# Hello!');
+    await expect.poll(async () => (await getLastCallFacts(page, 'onChange'))?.value).toContain('# Hello!');
+    const d = (await getLastCallFacts(page, 'onChange'))!;
+    expect((d.keys as string[]).sort()).toEqual(['contentFormat', 'value']);
     expect(d.contentFormat).toBe('markdown');
-    expect(d.ok).toBe(true);
+    expect(d.hasContext).toBe(true);
+    // The DOM event carries the very object the twin got.
+    expect((await getRecordedEvents(page, 'change')).at(-1)?.detail).toEqual({ isTwinDetail: true });
   });
 
   test('toolbar click: command → onAction twin → action event (not composed); aria-pressed reflects', async ({ page }) => {
     await selectPlain(page);
-    await clearLog(page);
+    await clearRecordings(page);
     const bold = page.locator('#subject .we-toolbar-zone [data-action="bold"]');
     await expect(bold).toHaveAttribute('data-tooltip', `Bold (${await modCap(page, 'B')})`);
     await bold.click();
     await expect(page.locator('#subject .ProseMirror p strong')).toHaveText('plain');
-    expect(await log(page)).toEqual([
-      { kind: 'onAction', action: 'bold', id: undefined, source: 'toolbar' },
-      { kind: 'action', action: 'bold', composed: false },
+    expect(await getActivations(page)).toEqual([
+      { call: 'onAction', action: 'bold', id: undefined, source: 'toolbar' },
+      { event: 'action', action: 'bold', composed: false },
     ]);
-    // The event is a notification after the fact: the command already ran.
-    expect(await page.evaluate(() => (window as any).fixture.ix.strongAtEvent)).toBe(1);
-    const shared = await page.evaluate(() => {
-      const ix = (window as any).fixture.ix;
-      const el = document.getElementById('subject') as any;
-      const d = ix.lastEvent;
-      return {
-        same: d === ix.lastTwin,
-        ctx: d.controller === el.controller && d.element === el,
-        hasState: !!d.state,
-        trigger: d.triggerElement?.dataset.action,
-        enumerable: Object.keys(d).includes('controller') || Object.keys(d).includes('element'),
-      };
+    // Facts taken at dispatch: the twin's own detail object, context non-enumerable, and the
+    // event is a notification after the fact — the command already ran (one <strong>).
+    expect((await getRecordedEvents(page, 'action'))[0].detail).toEqual({
+      action: 'bold',
+      isTwinDetail: true,
+      hasContext: true,
+      hasState: true,
+      trigger: 'bold',
+      isContextEnumerable: false,
+      strongCount: 1,
     });
-    expect(shared).toEqual({ same: true, ctx: true, hasState: true, trigger: 'bold', enumerable: false });
     await expect(bold).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('beforeActionCallback → false cancels (sync and async); undefined continues', async ({ page }) => {
+    const strong = page.locator('#subject .ProseMirror p strong');
+    const countStrong = () => strong.count();
+    const vetoed = [{ call: 'beforeActionCallback', action: 'bold', hasContext: true }];
     await selectPlain(page);
     await page.evaluate(() => {
       const el = document.getElementById('subject') as any;
-      el.beforeActionCallback = (d: any) => {
-        (window as any).fixture.ix.log.push({ kind: 'before', action: d.action, ctx: d.controller === el.controller });
-        return false;
-      };
+      el.beforeActionCallback = (window as any).fixture.kit.createCallRecorder('beforeActionCallback', () => false, {
+        mapArgs: (d: any) => [{ action: d.action, hasContext: d.controller === el.controller }],
+      });
     });
-    await clearLog(page);
+    await clearRecordings(page);
     const bold = page.locator('#subject .we-toolbar-zone [data-action="bold"]');
     await bold.click();
-    await page.waitForTimeout(50);
-    expect(await log(page)).toEqual([{ kind: 'before', action: 'bold', ctx: true }]);
-    await expect(page.locator('#subject .ProseMirror p strong')).toHaveCount(0);
+    await expect.poll(() => getActivations(page)).toEqual(vetoed);
+    // Vetoed: no onAction / action follows and the command never runs.
+    expect(await expectUnchanged(() => getActivations(page))).toEqual(vetoed);
+    expect(await countStrong()).toBe(0);
 
+    // Async: the activation waits for the answer (a control hook the test resolves), then a
+    // `false` cancels it the same way.
     await page.evaluate(() => {
-      (document.getElementById('subject') as any).beforeActionCallback = async () => {
-        await new Promise((r) => setTimeout(r, 10));
-        return false;
-      };
+      const hooks = (window as any).fixture;
+      const el = document.getElementById('subject') as any;
+      el.beforeActionCallback = hooks.kit.createCallRecorder(
+        'beforeActionCallback',
+        () => new Promise((resolve) => { hooks.answerBeforeAction = resolve; }),
+        { mapArgs: (d: any) => [{ action: d.action, hasContext: d.controller === el.controller }] }
+      );
     });
+    await clearRecordings(page);
     await bold.click();
-    await page.waitForTimeout(50);
-    await expect(page.locator('#subject .ProseMirror p strong')).toHaveCount(0);
+    await expect.poll(() => getActivations(page)).toEqual(vetoed);
+    expect(await expectUnchanged(countStrong)).toBe(0);
+    await page.evaluate(() => (window as any).fixture.answerBeforeAction(false));
+    expect(await expectUnchanged(() => getActivations(page))).toEqual(vetoed);
+    expect(await countStrong()).toBe(0);
 
     await page.evaluate(() => {
       (document.getElementById('subject') as any).beforeActionCallback = () => undefined;
@@ -134,22 +160,18 @@ test.describe('interaction model', () => {
   });
 
   test('custom item: onClick then action event, with id; render-time ctx carries controller', async ({ page }) => {
-    await clearLog(page);
+    // Not cleared first: the render-time ctx calls below were recorded at load (no activation was).
     const save = page.locator('#subject .we-group[data-group="ix"] [data-id="save"]');
     await expect(save).toHaveAttribute('data-action', 'custom');
     await save.click();
-    await expect.poll(() => log(page)).toEqual([
-      { kind: 'onClick', id: 'save', hasController: true },
-      { kind: 'onAction', action: 'custom', id: 'save', source: 'toolbar' },
-      { kind: 'action', action: 'custom', composed: false },
+    await expect.poll(() => getActivations(page)).toEqual([
+      { call: 'onClick', id: 'save', hasController: true },
+      { call: 'onAction', action: 'custom', id: 'save', source: 'toolbar' },
+      { event: 'action', action: 'custom', composed: false },
     ]);
-    const ctx = await page.evaluate(() => {
-      const ix = (window as any).fixture.ix;
-      const el = document.getElementById('subject') as any;
-      const check = (c: any) => ({ state: !!c.state, ctx: c.controller === el.controller && c.element === el, keys: Object.keys(c) });
-      return { item: check(ix.ctx.item), command: check(ix.ctx.command), status: check(ix.ctx.status) };
-    });
-    for (const c of Object.values(ctx)) expect(c).toEqual({ state: true, ctx: true, keys: ['state'] });
+    for (const name of ['getIsVisibleCallback', 'getIsEnabledCallback', 'statusItem.render']) {
+      expect(await getLastCallFacts(page, name), name).toEqual({ hasState: true, hasContext: true, keys: ['state'] });
+    }
     await expect(page.locator('#subject .we-status-item[data-status="ix"]')).toHaveText('IX');
   });
 
@@ -158,10 +180,10 @@ test.describe('interaction model', () => {
     const menu = page.locator('#subject .we-context-menu');
     await expect(menu).toBeVisible();
     await expect(menu.locator('[data-action="bold"] .km-menu__shortcut')).toHaveText(await modCap(page, 'B'));
-    await clearLog(page);
+    await clearRecordings(page);
     await menu.locator('[data-action="insert-table"]').click();
     await expect(page.locator('#subject .ProseMirror table')).toHaveCount(1);
-    expect((await log(page))[0]).toEqual({ kind: 'onAction', action: 'insert-table', id: undefined, source: 'context-menu' });
+    expect((await getActivations(page))[0]).toEqual({ call: 'onAction', action: 'insert-table', id: undefined, source: 'context-menu' });
     await expect(menu).toBeHidden();
   });
 
@@ -169,33 +191,28 @@ test.describe('interaction model', () => {
     await selectPlain(page);
     const bar = page.locator('#subject .we-selection-toolbar');
     await expect(bar).toBeVisible();
-    await clearLog(page);
+    await clearRecordings(page);
     await bar.locator('[data-action="italic"]').click();
     await expect(page.locator('#subject .ProseMirror p em')).toHaveText('plain');
-    expect((await log(page))[0]).toEqual({ kind: 'onAction', action: 'italic', id: undefined, source: 'selection-toolbar' });
+    expect((await getActivations(page))[0]).toEqual({ call: 'onAction', action: 'italic', id: undefined, source: 'selection-toolbar' });
   });
 
   test('keyboard shortcuts run the command directly — no action event', async ({ page }) => {
     await selectPlain(page);
-    await clearLog(page);
+    await clearRecordings(page);
     await page.keyboard.press('Control+b');
     await expect(page.locator('#subject .ProseMirror p strong')).toHaveText('plain');
-    expect((await log(page)).filter((e) => e.kind === 'onAction' || e.kind === 'action')).toEqual([]);
+    expect(await getActivations(page)).toEqual([]);
   });
 
   test('interactionHost.request(ctx) carries request + signal + context; lock-change brackets the run', async ({ page }) => {
-    await clearLog(page);
+    await clearRecordings(page);
     await page.locator('#subject .we-toolbar-zone [data-action="image:browser:pick"]').click();
     await expect(page.locator('#subject .ProseMirror img[src^="data:"]')).toHaveCount(1);
-    await expect.poll(async () => (await log(page)).filter((e) => e.kind === 'lock')).toEqual([
-      { kind: 'lock', isLocked: true },
-      { kind: 'lock', isLocked: false },
+    await expect.poll(async () => (await getRecordedCalls(page, 'onLockChange')).map((call) => call.args)).toEqual([
+      [{ isLocked: true }],
+      [{ isLocked: false }],
     ]);
-    const req = await page.evaluate(() => {
-      const r = (window as any).fixture.ix.ctx.request;
-      const el = document.getElementById('subject') as any;
-      return { kind: r.kind, signal: r.signal instanceof AbortSignal, ctx: r.controller === el.controller && r.element === el };
-    });
-    expect(req).toEqual({ kind: 'cloud-picker', signal: true, ctx: true });
+    expect(await getLastCallFacts(page, 'interactionHost.request')).toEqual({ kind: 'cloud-picker', hasSignal: true, hasContext: true });
   });
 });

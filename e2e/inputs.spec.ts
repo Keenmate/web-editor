@@ -6,9 +6,8 @@ import { test, expect, loadFixture, editor, pm } from './fixtures';
 // (view-mode="bogus" toolbar="sideways" content-format="xml" statusbar="nope").
 
 test.describe('inputs', () => {
-    test('invalid enum attributes → defaults (written back), each with a warning', async ({ page }) => {
-        const warnings: string[] = [];
-        page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
+    test('invalid enum attributes → defaults (written back), each with a warning', async ({ page, consoleMessages }) => {
+        const getWarnings = () => consoleMessages.filter((m) => m.type === 'warning').map((m) => m.text);
         await loadFixture(page, 'inputs');
         const cfg = await editor(page).evaluate((el: any) => ({
             viewMode: el.viewMode,
@@ -23,17 +22,17 @@ test.describe('inputs', () => {
         );
         expect(attrs).toEqual(['edit', 'top', 'markdown', 'none']);
         // Core warns once per rejected attribute (NOTES.md ED-11, resolved in core).
-        const rejected = warnings.filter((w) => w.includes('rejected invalid value for attribute'));
+        const rejected = getWarnings().filter((w) => w.includes('rejected invalid value for attribute'));
         expect(rejected.map((w) => w.match(/ ([\w-]+)="/)?.[1]).sort()).toEqual(['content-format', 'statusbar', 'toolbar', 'view-mode']);
         // The editor still works on the defaults.
         await expect(pm(page).locator('h1')).toHaveText('Title');
         await expect(page.locator('km-editor#subject .we-toolbar-zone')).toBeVisible();
     });
 
-    test('invalid property assignments are rejected (value kept) with a warning', async ({ page }) => {
+    test('invalid property assignments are rejected (value kept) with a warning', async ({ page, consoleMessages }) => {
         await loadFixture(page, 'inputs');
-        const warnings: string[] = [];
-        page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
+        const warningCountAtLoad = consoleMessages.filter((m) => m.type === 'warning').length;
+        const getWarnings = () => consoleMessages.filter((m) => m.type === 'warning').slice(warningCountAtLoad);
         const out = await editor(page).evaluate((el: any) => {
             el.viewMode = 'split';
             el.viewMode = 'nonsense';
@@ -42,7 +41,7 @@ test.describe('inputs', () => {
         });
         expect(out.viewMode).toBe('split');
         expect(out.host).toBeNull();
-        await expect.poll(() => warnings.length).toBeGreaterThanOrEqual(2);
+        await expect.poll(() => getWarnings().length).toBeGreaterThanOrEqual(2);
     });
 
     test('boolean `readonly` attribute: presence = true, removal = false', async ({ page }) => {
