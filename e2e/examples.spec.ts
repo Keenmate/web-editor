@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './fixtures';
+import { expect, test, type Page, modCap } from './fixtures';
 
 // The examples site: the hub is rendered by the devkit kit (kmwc-* classes),
 // every page loads cleanly with the shared layout.
@@ -39,9 +39,10 @@ test('examples-localization.html: every toggle changes the shown text', async ({
 
     // LO01 — instance labels (on by default: short + full keys), off → English.
     await expect(out('lo01-out')).toContainText('#lo01        bold tooltip: Tučné písmo (Ctrl+B)   view-edit: Upravit   status: Slova: 3');
-    await expect(out('lo01-out')).toContainText('#lo01-plain  bold tooltip: Bold (Ctrl+B)   view-edit: Edit   status: Words: 3');
+    const cap = await modCap(page, 'B'); // the Czech label is page text: its "(Ctrl+B)" is literal
+    await expect(out('lo01-out')).toContainText(`#lo01-plain  bold tooltip: Bold (${cap})   view-edit: Edit   status: Words: 3`);
     await page.locator('#lo01-labels').uncheck();
-    await expect(out('lo01-out')).toContainText('#lo01        bold tooltip: Bold (Ctrl+B)   view-edit: Edit   status: Words: 3');
+    await expect(out('lo01-out')).toContainText(`#lo01        bold tooltip: Bold (${cap})   view-edit: Edit   status: Words: 3`);
 
     // LO02 — the page dictionary translates every editor, the prompt included.
     await page.locator('#lo02-dict').check();

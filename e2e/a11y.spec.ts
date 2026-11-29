@@ -146,7 +146,8 @@ test.describe('a11y — keyboard openers', () => {
         await expect(menu(page)).toBeVisible();
         await expect(menu(page).locator('[role^="menuitem"]').first()).toBeFocused();
         const caret = await pm(page).evaluate(() => {
-            const r = (document.getElementById('subject')!.shadowRoot as any).getSelection?.()?.getRangeAt(0)?.getBoundingClientRect();
+            const sel = (document.getElementById('subject')!.shadowRoot as any).getSelection?.();
+            const r = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null; // WebKit: no shadow-root selection
             return r ? { x: r.left, y: r.bottom } : null;
         });
         const m = (await menu(page).boundingBox())!;
@@ -163,7 +164,7 @@ test.describe('a11y — keyboard openers', () => {
         await expect(pm(page)).toBeFocused();
     });
 
-    test('the native keyboard contextmenu is swallowed by core openMenu; a right-click still opens the menu (G21)', async ({ page }) => {
+    test('the native keyboard contextmenu is swallowed by core openMenu; a right-click still opens the menu (G21)', async ({ page, browserName }) => {
         // Record every native contextmenu at the window (capture: before core's document listener decides).
         await page.evaluate(() => {
             const w = window as any;
@@ -177,7 +178,8 @@ test.describe('a11y — keyboard openers', () => {
         await page.keyboard.press('ContextMenu');
         await expect(menu(page)).toBeVisible();
         await expect(menu(page).locator('[role^="menuitem"]').first()).toBeFocused();
-        await expect.poll(native).toEqual([{ button: -1, isPrevented: true }]);
+        if (browserName === 'chromium') await expect.poll(native).toEqual([{ button: -1, isPrevented: true }]);
+        else expect((await native()).every((e: { isPrevented: boolean }) => e.isPrevented)).toBe(true); // Firefox / WebKit raise none for the key
         await expect(menu(page)).toBeVisible(); // not re-opened at the pointer, focus kept on the first item
         await expect(menu(page).locator('[role^="menuitem"]').first()).toBeFocused();
         await page.keyboard.press('Escape');

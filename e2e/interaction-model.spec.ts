@@ -1,4 +1,4 @@
-import { test, expect, load, selectText, type Page } from './fixtures';
+import { test, expect, load, selectText, type Page, modCap } from './fixtures';
 
 // Interaction model (web-components-core /actions): events + on* twins sharing
 // one detail, controller/element on every detail and ctx (non-enumerable), the
@@ -75,7 +75,7 @@ test.describe('interaction model', () => {
     await selectPlain(page);
     await clearLog(page);
     const bold = page.locator('#subject .we-toolbar-zone [data-action="bold"]');
-    await expect(bold).toHaveAttribute('data-tooltip', 'Bold (Ctrl+B)');
+    await expect(bold).toHaveAttribute('data-tooltip', `Bold (${await modCap(page, 'B')})`);
     await bold.click();
     await expect(page.locator('#subject .ProseMirror p strong')).toHaveText('plain');
     expect(await log(page)).toEqual([
@@ -157,7 +157,7 @@ test.describe('interaction model', () => {
     await page.locator('#subject .ProseMirror p').click({ button: 'right' });
     const menu = page.locator('#subject .we-context-menu');
     await expect(menu).toBeVisible();
-    await expect(menu.locator('[data-action="bold"] .km-menu__shortcut')).toHaveText('Ctrl+B');
+    await expect(menu.locator('[data-action="bold"] .km-menu__shortcut')).toHaveText(await modCap(page, 'B'));
     await clearLog(page);
     await menu.locator('[data-action="insert-table"]').click();
     await expect(page.locator('#subject .ProseMirror table')).toHaveCount(1);

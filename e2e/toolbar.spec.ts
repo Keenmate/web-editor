@@ -1,4 +1,4 @@
-import { test, expect, load, editor, pm, caretAfter, toolbarButton, type Page } from './fixtures';
+import { test, expect, load, editor, pm, caretAfter, toolbarButton, type Page, modCap } from './fixtures';
 
 // Static toolbar: `toolbar` edges by bounding box, `none` hides it, reflected
 // attribute; the default group / item set; active state follows the caret.
@@ -18,7 +18,7 @@ test.describe('toolbar', () => {
         expect(z!.y + z!.height).toBeLessThanOrEqual(b!.y + 1);
         const groups = await page.locator('km-editor#subject .we-toolbar-zone .we-group').evaluateAll((gs) => gs.map((g) => (g as HTMLElement).dataset.group));
         expect(groups).toEqual(['format', 'block', 'list', 'insert', 'link', 'image', 'table', 'history', 'view']);
-        await expect(toolbarButton(page, 'bold')).toHaveAttribute('data-tooltip', 'Bold (Ctrl+B)');
+        await expect(toolbarButton(page, 'bold')).toHaveAttribute('data-tooltip', `Bold (${await modCap(page, 'B')})`);
         await expect(toolbarButton(page, 'redo')).toHaveAttribute('data-tooltip', /Redo/);
     });
 
@@ -85,7 +85,7 @@ test.describe('toolbar', () => {
         await expect(toolbarButton(page, 'bold')).not.toHaveAttribute('title');
         await toolbarButton(page, 'bold').hover();
         await expect(tip).toHaveClass(/we-tooltip--visible/);
-        await expect(tip).toHaveText('Bold (Ctrl+B)');
+        await expect(tip).toHaveText(`Bold (${await modCap(page, 'B')})`);
         await expect(tip).toHaveAttribute('role', 'tooltip');
         const tipId = await tip.getAttribute('id');
         await expect(toolbarButton(page, 'bold')).toHaveAttribute('aria-describedby', new RegExp(tipId!));

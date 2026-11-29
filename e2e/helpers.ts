@@ -44,6 +44,15 @@ export async function prop<T = unknown>(page: Page, name: string, id = 'subject'
 }
 
 /** Live markdown of an editor. */
+/**
+ * The keycap core formats for `Mod+<key>`: `⌘B` when the page's UA is Apple, else `Ctrl+B`. Playwright's Desktop
+ * Safari reports a Mac UA on any host OS, so WebKit runs show the Apple caps.
+ */
+export async function modCap(page: Page, key: string): Promise<string> {
+    const isApple = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.userAgent));
+    return isApple ? `⌘${key}` : `Ctrl+${key}`;
+}
+
 export const markdown = (page: Page, id = 'subject'): Promise<string> => call<string>(page, 'getMarkdown', [], id);
 /** Live HTML of an editor. */
 export const html = (page: Page, id = 'subject'): Promise<string> => call<string>(page, 'getHTML', [], id);
