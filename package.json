@@ -104,7 +104,7 @@
     "test:e2e:all": "playwright test"
   },
   "dependencies": {
-    "@keenmate/web-components-core": "file:../web-components-core",
+    "@keenmate/web-components-core": "^1.0.0-rc28",
     "markdown-it": "^14.1.0",
     "prismjs": "^1.29.0",
     "prosemirror-commands": "^1.5.2",
