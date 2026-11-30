@@ -33,8 +33,8 @@ test('examples-localization.html: every toggle changes the shown text', async ({
     const out = (id: string) => page.locator(`#${id}`);
 
     // LO01 — instance labels (on by default: short + full keys), off → English.
-    await expect(out('lo01-out')).toContainText('#lo01        bold tooltip: Tučné písmo (Ctrl+B)   view-edit: Upravit   status: Slova: 3');
-    const cap = await modCap(page, 'B'); // the Czech label is page text: its "(Ctrl+B)" is literal
+    const cap = await modCap(page, 'B'); // the platform's shortcut, appended by the editor to the translated name
+    await expect(out('lo01-out')).toContainText(`#lo01        bold tooltip: Tučné písmo (${cap})   view-edit: Upravit   status: Slova: 3`);
     await expect(out('lo01-out')).toContainText(`#lo01-plain  bold tooltip: Bold (${cap})   view-edit: Edit   status: Words: 3`);
     await page.locator('#lo01-labels').uncheck();
     await expect(out('lo01-out')).toContainText(`#lo01        bold tooltip: Bold (${cap})   view-edit: Edit   status: Words: 3`);

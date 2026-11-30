@@ -42,7 +42,7 @@
         <div class="output"><div class="output-label">rendered strings (read from the shadow root)</div><pre id="lo01-out"></pre></div>
     </div>
     <div class="code-block" data-language="js" data-kmwc-snippet><pre><code>el.labels = {
-  'tooltips.bold': 'Tučné písmo (Ctrl+B)',      // short key
+  'ariaLabels.bold': 'Tučné písmo',      // short key; the tooltip adds the shortcut (Ctrl+B / ⌘B)
   'buttons.viewEdit': 'Upravit',
   'km-editor.labels.words': 'Slova: {ctx.count}',  // full key
 };
@@ -324,7 +324,7 @@ el.translateCallback = ({ key, params }) =&gt;
 
     // ── LO01 · instance labels.
     const LO01_LABELS = {
-        'tooltips.bold': 'Tučné písmo (Ctrl+B)',
+        'ariaLabels.bold': 'Tučné písmo',
         'buttons.viewEdit': 'Upravit',
         'km-editor.labels.words': 'Slova: {ctx.count}',
     };
