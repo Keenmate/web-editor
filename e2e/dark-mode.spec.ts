@@ -200,3 +200,58 @@ test.describe('dark mode — the selection toolbar on a light page', () => {
         expect(contrast(colors)).toBeGreaterThanOrEqual(4.5);
     });
 });
+
+// base-css-variables 2.3.0: every focus mark draws in --we-focus-color (the contract's 3:1 formula on the
+// accent), never the raw accent — a navy accent is 1.4:1 on the dark surface. The fixture loads no theme,
+// so this runs the standalone fallbacks.
+test.describe('dark mode — focus marks readable with a navy accent', () => {
+    const NAVY = '#1e3a8a';
+
+    /** A computed color property painted onto a canvas (any serialization → sRGB bytes). */
+    const painted = (loc: Locator, property: 'outlineColor' | 'borderTopColor'): Promise<RGBA> =>
+        loc.evaluate((el, p) => {
+            const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+            ctx.fillStyle = (getComputedStyle(el) as any)[p];
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+            return { r, g, b, a: 1 };
+        }, property);
+
+    for (const scheme of ['light', 'dark'] as const) {
+        test(`${scheme}: the toolbar ring and the editing surface's focus line reach 3:1`, async ({ page }) => {
+            await loadFixture(page, 'dark-mode');
+            await editor(page).evaluate((el, navy) => el.style.setProperty('--we-accent', navy), NAVY);
+            if (scheme === 'dark') await setOn(page, 'html', 'data-theme', 'dark');
+            await expectScheme(page, scheme);
+            const frame = surface(page);
+            await expect(frame).toHaveCSS('box-shadow', 'none');
+
+            // The document focused → the frame's border + ring in the focus color (nothing inside moves).
+            await pm(page).locator('p').first().click();
+            await expect(pm(page)).toBeFocused();
+            await expect(frame).not.toHaveCSS('box-shadow', 'none');
+            const { bg } = await rendered(frame);
+            expect(contrast({ fg: await painted(frame, 'borderTopColor'), bg }), `${scheme} surface border`).toBeGreaterThanOrEqual(3);
+
+            // Alt+F10 → the toolbar button's ring (the frame drops its focus line: the document lost focus).
+            await page.keyboard.press('Alt+F10');
+            const button = editor(page).locator('.we-toolbar-zone button:focus');
+            await expect(button).toHaveCount(1);
+            await expect(frame).toHaveCSS('box-shadow', 'none');
+            const zone = await rendered(editor(page).locator('.we-toolbar-zone'));
+            expect(contrast({ fg: await painted(button, 'outlineColor'), bg: zone.bg }), `${scheme} toolbar ring`).toBeGreaterThanOrEqual(3);
+        });
+    }
+
+    test('light page: the selection-toolbar ring takes the pill text color (the pill is dark in both modes)', async ({ page }) => {
+        await loadFixture(page, 'dark-mode');
+        await editor(page).evaluate((el, navy) => el.style.setProperty('--we-accent', navy), NAVY);
+        await selectText(page, 'plain');
+        await expect(editor(page).locator('.we-selection-toolbar .we-command-bar')).toBeVisible();
+        await page.keyboard.press('Alt+F10');
+        const button = editor(page).locator('.we-selection-toolbar button:focus');
+        await expect(button).toHaveCount(1);
+        const { bg } = await rendered(editor(page).locator('.we-selection-toolbar .we-command-bar'));
+        expect(contrast({ fg: await painted(button, 'outlineColor'), bg })).toBeGreaterThanOrEqual(3);
+    });
+});

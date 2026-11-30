@@ -4416,7 +4416,7 @@
                 "text": "Function | null"
               },
               "default": "null",
-              "description": "Property only. Draws the pending loader (shown while a deferred pipeline's work — e.g. a cloud-image upload — outlives its loader threshold; not while a dialog waits for the user) instead of the default spinner: `({ component, context, containerElement, element, label }) => void | cleanup`, `context` = `'pipeline'`. Fill `containerElement` (it already has `role=\"status\"` + `aria-label` = label `loading`); a returned function runs when the loader is removed. Beats the page-wide `window.components.renderLoadingCallback` (core SPEC §12.14). Read each time the loader shows."
+              "description": "Property only. Draws the pending loader (shown while a deferred pipeline's work — e.g. a cloud-image upload — outlives its loader threshold; not while a dialog waits for the user) instead of the default spinner: `({ component, context, containerElement, element, label, labels, isReadonly, isDisabled }) => void | cleanup`, `context` = `'pipeline'`. Fill `containerElement` (it already has `role=\"status\"` + `aria-label` = label `loading`); a returned function runs when the loader is removed. Beats the page-wide `window.components.renderLoadingCallback` (core SPEC §12.14). Read each time the loader shows."
             },
             {
               "kind": "field",
@@ -5027,7 +5027,7 @@
             },
             {
               "name": "--we-accent",
-              "description": "Accent: toggled commands (both toolbars), pending loader; --we-selected-outline-color follows it"
+              "description": "Accent: toggled commands (both toolbars), pending loader; --we-focus-color (and so --we-selected-outline-color) derives from it"
             },
             {
               "name": "--we-text-on-accent",
@@ -5074,6 +5074,10 @@
               "description": "Selection-toolbar pill text; its hover and separator are mixes of it"
             },
             {
+              "name": "--we-selection-toolbar-focus-color",
+              "description": "Keyboard focus ring color of the selection-toolbar buttons (default the pill's text color — the pill is dark in both modes)"
+            },
+            {
               "name": "--we-tooltip-bg",
               "description": "Toolbar button / status item tooltip background (core createTooltip; the shared tooltip tokens)"
             },
@@ -5091,15 +5095,19 @@
             },
             {
               "name": "--we-link-color",
-              "description": "Links in the document"
+              "description": "Links in the document (the contract's 4.5:1 primary-text formula on --we-accent when unthemed)"
             },
             {
               "name": "--we-link-color-hover",
               "description": "Hovered links"
             },
             {
+              "name": "--we-focus-color",
+              "description": "Keyboard-focus color: --base-focused-outline-color, else the contract's 3:1 formula on --we-accent. Feeds --we-focus-outline, the editing surface's focus line, --we-selected-outline-color and the sheet close's ring"
+            },
+            {
               "name": "--we-focus-outline",
-              "description": "Keyboard focus ring (:focus-visible) of toolbar / selection-toolbar buttons, output tabs, output panel"
+              "description": "Keyboard focus ring (:focus-visible) of toolbar / selection-toolbar buttons, output tabs, output panel (2px in --we-focus-color by default)"
             },
             {
               "name": "--we-focus-outline-offset",
@@ -5107,11 +5115,19 @@
             },
             {
               "name": "--we-selected-outline-color",
-              "description": "Outline of a selected node (image, …), selected-cell border, column-resize handle"
+              "description": "Outline of a selected node (image, …), selected-cell border, column-resize handle (default --we-focus-color)"
             },
             {
               "name": "--we-selected-cell-bg",
               "description": "Selected table cells"
+            },
+            {
+              "name": "--we-surface-border-focus",
+              "description": "Editing surface frame border while the document has focus (default --base-input-border-focus: 1px in --we-focus-color)"
+            },
+            {
+              "name": "--we-surface-box-shadow-focus",
+              "description": "Ring outside the editing surface frame while the document has focus — border + ring = one --base-outline-width line"
             },
             {
               "name": "--we-inline-code-bg",
@@ -5224,6 +5240,10 @@
             {
               "name": "--we-context-menu-disabled-opacity",
               "description": "Context menu: disabled item fade (unset: --km-menu-disabled-opacity, then the --base-* theme, then core's default)"
+            },
+            {
+              "name": "--we-sheet-close-focus-color",
+              "description": "Context menu as a sheet / drawer (menu-presentation): the close button's focus ring color. Unset by default; maps onto core's --_km-sheet-close-focus-color (then --km-sheet-close-focus-color, then --we-focus-color)"
             }
           ]
         }

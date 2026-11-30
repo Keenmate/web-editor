@@ -148,9 +148,12 @@ edit; the selected output tab is conveyed by `aria-selected`. A running pipeline
   re-parented, not rebuilt).
 - Disabled removes the editor from the focus order (`inert`); read-only keeps it there.
 - Keyboard focus is visible: toolbar / selection-toolbar buttons, the output tabs and the output panel draw
-  `--we-focus-outline` (the shared `--base-focused-outline`) on `:focus-visible` only — also on the button
-  Alt+F10 lands on — never after a mouse press. The editing surface shows its caret; context-menu items and
-  dialogs use core's styles.
+  `--we-focus-outline` (the shared `--base-focused-outline`, 2px) on `:focus-visible` only — also on the button
+  Alt+F10 lands on — never after a mouse press. While the document has focus the editor's frame shows a
+  focused-field line (border + ring, `--we-surface-border-focus` / `--we-surface-box-shadow-focus`) besides the
+  caret. Every mark uses `--we-focus-color` (the shared `--base-focused-outline-color`: 3:1 with any primary,
+  dark mode included; on the always-dark selection-toolbar pill its text color). Context-menu items and dialogs
+  use core's styles.
 
 ## Motion
 

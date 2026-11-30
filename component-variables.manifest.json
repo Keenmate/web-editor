@@ -2,12 +2,17 @@
   "$schema": "https://schemas.keenmate.dev/component-variables/v1.schema.json",
   "component": "@keenmate/web-editor",
   "prefix": "we",
-  "note": "Every --we-* knob is declared on :host (src/css/variables.css) and reads the shared --base-* contract (@keenmate/base-css-variables 2.2) with a light-dark() fallback, so a :root theme reaches it in both schemes; set --we-* on the element itself. The --we-context-menu-* inputs are never declared: they pass through to core's menu (--_km-menu-*).",
+  "note": "Every --we-* knob is declared on :host (src/css/variables.css) and reads the shared --base-* contract (@keenmate/base-css-variables 2.3) with a light-dark() fallback, so a :root theme reaches it in both schemes; set --we-* on the element itself. The --we-context-menu-* inputs are never declared: they pass through to core's menu (--_km-menu-*); --we-sheet-close-focus-color likewise passes to core's sheet chrome (--_km-sheet-close-focus-color).",
   "baseVariables": [
     {
       "name": "base-border-color",
       "required": false,
       "usage": "Frame, dividers, table cell borders, image hover outline (--we-border)"
+    },
+    {
+      "name": "base-border-width",
+      "required": false,
+      "usage": "Editing surface focus: border width inside the focus line (--we-surface-border-focus / --we-surface-box-shadow-focus fallbacks)"
     },
     {
       "name": "base-danger-bg-subtle",
@@ -63,7 +68,12 @@
     {
       "name": "base-focused-outline",
       "required": false,
-      "usage": "Keyboard focus ring of the toolbar buttons, output tabs and output panel (--we-focus-outline)"
+      "usage": "Keyboard focus ring of the toolbar / selection-toolbar buttons, output tabs and output panel (--we-focus-outline)"
+    },
+    {
+      "name": "base-focused-outline-color",
+      "required": false,
+      "usage": "Keyboard-focus color (--we-focus-color): the focus rings, the editing surface's focus border + ring, selected-node outlines, the sheet close's ring"
     },
     {
       "name": "base-font-family",
@@ -74,6 +84,21 @@
       "name": "base-hover-bg",
       "required": false,
       "usage": "Hover overlay of toolbar commands and output tabs (--we-hover-bg); also core's context menu"
+    },
+    {
+      "name": "base-input-border-focus",
+      "required": false,
+      "usage": "Editing surface frame border while the document has focus (--we-surface-border-focus)"
+    },
+    {
+      "name": "base-input-box-shadow-focus",
+      "required": false,
+      "usage": "Ring outside the editing surface frame while the document has focus (--we-surface-box-shadow-focus)"
+    },
+    {
+      "name": "base-input-shadow-color-focus",
+      "required": false,
+      "usage": "Tone of the editing surface's focus ring when --base-input-box-shadow-focus is unset"
     },
     {
       "name": "base-line-height-normal",
@@ -114,17 +139,17 @@
     {
       "name": "base-outline-width",
       "required": false,
-      "usage": "Width of the --we-focus-outline fallback ring"
-    },
-    {
-      "name": "base-primary-color",
-      "required": false,
-      "usage": "Accent: toggled commands, pending loader, selection outlines, column-resize handle (--we-accent); also core's context menu"
+      "usage": "Width of the --we-focus-outline fallback ring and of the editing surface's focus line (border + ring)"
     },
     {
       "name": "base-primary-bg-subtle",
       "required": false,
       "usage": "Selected table cells when --base-selected-bg is unset (--we-selected-cell-bg; the contract's own alias)"
+    },
+    {
+      "name": "base-primary-color",
+      "required": false,
+      "usage": "Accent: toggled commands, pending loader, column-resize handle (--we-accent; the focus color and selection outlines derive from it); also core's context menu"
     },
     {
       "name": "base-primary-text-color",
@@ -209,7 +234,7 @@
     },
     {
       "name": "we-accent",
-      "usage": "Accent: toggled commands (both toolbars), pending loader; --we-selected-outline-color follows it"
+      "usage": "Accent: toggled commands (both toolbars), pending loader; --we-focus-color (and so --we-selected-outline-color) derives from it"
     },
     {
       "name": "we-text-on-accent",
@@ -256,6 +281,10 @@
       "usage": "Selection-toolbar pill text; its hover and separator are mixes of it"
     },
     {
+      "name": "we-selection-toolbar-focus-color",
+      "usage": "Keyboard focus ring color of the selection-toolbar buttons (default the pill's text color — the pill is dark in both modes)"
+    },
+    {
       "name": "we-tooltip-bg",
       "usage": "Toolbar button / status item tooltip background (core createTooltip; the shared tooltip tokens)"
     },
@@ -273,15 +302,19 @@
     },
     {
       "name": "we-link-color",
-      "usage": "Links in the document"
+      "usage": "Links in the document (the contract's 4.5:1 primary-text formula on --we-accent when unthemed)"
     },
     {
       "name": "we-link-color-hover",
       "usage": "Hovered links"
     },
     {
+      "name": "we-focus-color",
+      "usage": "Keyboard-focus color: --base-focused-outline-color, else the contract's 3:1 formula on --we-accent. Feeds --we-focus-outline, the editing surface's focus line, --we-selected-outline-color and the sheet close's ring"
+    },
+    {
       "name": "we-focus-outline",
-      "usage": "Keyboard focus ring (:focus-visible) of toolbar / selection-toolbar buttons, output tabs, output panel"
+      "usage": "Keyboard focus ring (:focus-visible) of toolbar / selection-toolbar buttons, output tabs, output panel (2px in --we-focus-color by default)"
     },
     {
       "name": "we-focus-outline-offset",
@@ -289,11 +322,19 @@
     },
     {
       "name": "we-selected-outline-color",
-      "usage": "Outline of a selected node (image, …), selected-cell border, column-resize handle"
+      "usage": "Outline of a selected node (image, …), selected-cell border, column-resize handle (default --we-focus-color)"
     },
     {
       "name": "we-selected-cell-bg",
       "usage": "Selected table cells"
+    },
+    {
+      "name": "we-surface-border-focus",
+      "usage": "Editing surface frame border while the document has focus (default --base-input-border-focus: 1px in --we-focus-color)"
+    },
+    {
+      "name": "we-surface-box-shadow-focus",
+      "usage": "Ring outside the editing surface frame while the document has focus — border + ring = one --base-outline-width line"
     },
     {
       "name": "we-inline-code-bg",
@@ -440,6 +481,12 @@
       "category": "context-menu",
       "input": true,
       "usage": "Context menu: disabled item fade (unset: --km-menu-disabled-opacity, then the --base-* theme, then core's default)"
+    },
+    {
+      "name": "we-sheet-close-focus-color",
+      "category": "context-menu",
+      "input": true,
+      "usage": "Context menu as a sheet / drawer (menu-presentation): the close button's focus ring color. Unset by default; maps onto core's --_km-sheet-close-focus-color (then --km-sheet-close-focus-color, then --we-focus-color)"
     }
   ]
 }

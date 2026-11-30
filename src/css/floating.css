@@ -46,6 +46,13 @@
   color: var(--we-text-on-accent);
 }
 
+/* Keyboard focus on the pill: its own text color (the pill is dark in both modes — see
+   --we-selection-toolbar-focus-color); the width / style stay --we-focus-outline's. */
+.we-selection-toolbar .we-cmd:focus-visible,
+.we-selection-toolbar[data-keyboard-focus] .we-cmd:focus {
+  outline-color: var(--we-selection-toolbar-focus-color);
+}
+
 .we-selection-toolbar .we-sep {
   background: color-mix(in srgb, var(--we-selection-toolbar-color) 25%, transparent);
 }

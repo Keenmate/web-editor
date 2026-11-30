@@ -35,6 +35,16 @@
   overflow: hidden;
 }
 
+/* Keyboard focus in the document (the ProseMirror surface draws no outline of its own — the caret alone isn't a
+   focus indicator): the frame's border turns the focus color with a ring hugging it outside, like a focused
+   field. Border color + box-shadow only — nothing inside the text shifts while typing. `:focus-visible` of a
+   contenteditable matches every focus (mouse included), as on a text field; a toolbar button's own ring is
+   separate (the frame doesn't light up for it). */
+.we-surface:has(.ProseMirror:focus-visible) {
+  border: var(--we-surface-border-focus);
+  box-shadow: var(--we-surface-box-shadow-focus);
+}
+
 .we-surface.we-tb-top,
 .we-surface.we-tb-none {
   flex-direction: column;

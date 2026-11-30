@@ -10,6 +10,23 @@ The first release — nothing has been published to npm before it. Everything be
 BREAKING entries record changes made during development and only matter to code written against an unpublished
 build (a `file:` link or a git checkout).
 
+### Changed — focus marks readable with any primary (base-css-variables 2.3.0) (2026-11-30)
+- New **`--we-focus-color`**: `--base-focused-outline-color`, else the contract's exact formula on `--we-accent` (the
+  primary darkened / OKLCH-lifted just far enough for 3:1 on every surface). `--we-focus-outline` (toolbar /
+  selection-toolbar buttons, output tabs, output panel) now draws 2px in it (fallback width `1px` → `2px`) instead of
+  the raw accent — a navy accent was 1.4:1 in dark mode. `--we-selected-outline-color` (selected node / cells,
+  column-resize handle) follows it too.
+- **The editing surface gets a focus mark** (it had none besides the caret): while the document has focus the frame's
+  border turns the focus color with a ring outside it — `--we-surface-border-focus` / `--we-surface-box-shadow-focus`
+  (the contract's `--base-input-border-focus` / `--base-input-box-shadow-focus`, border + ring = one 2px line;
+  nothing inside the text moves).
+- The selection-toolbar pill (dark in both modes) rings its buttons in its own text color
+  (`--we-selection-toolbar-focus-color`); the context menu's sheet / drawer close ring is
+  `--we-sheet-close-focus-color` → `--km-sheet-close-focus-color` → `--we-focus-color`.
+- `--we-link-color`'s standalone fallback follows the contract's new 4.5:1 primary-text formula.
+  `@keenmate/base-css-variables` devDependency `^2.3.0`; manifest / docs updated; e2e covers a navy accent in both
+  schemes.
+
 ### Added — `renderLoadingCallback` ctx gets `labels` / `isReadonly` / `isDisabled` (core 1.0.0-rc28) (2026-11-28)
 - The loader hook (instance and page-wide `window.components.renderLoadingCallback`) now receives the same render state as
   every other render callback: `ctx.labels.text(key)` / `.html(key)`, `ctx.isReadonly`, `ctx.isDisabled` (the effective

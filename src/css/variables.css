@@ -2,7 +2,7 @@
    CSS CUSTOM PROPERTIES (:host level)
    ==============================================================================
    Every --we-* knob is declared here, on :host, and reads the shared --base-*
-   contract (@keenmate/base-css-variables 2.2) with an inline fallback, so:
+   contract (@keenmate/base-css-variables 2.3) with an inline fallback, so:
    - a theme on :root (pure-admin, or base-variables.css) reaches the editor
      through the --base-* variables, which pierce the shadow root;
    - a --we-* override goes on the element itself (or a rule that matches it):
@@ -56,6 +56,9 @@
      surface in dark (the shared tooltip tokens). */
   --we-selection-toolbar-bg: var(--base-tooltip-bg, light-dark(color-mix(in srgb, var(--we-text-color) 85%, var(--we-bg)), oklch(from var(--we-bg) calc(l + 0.15) c h)));
   --we-selection-toolbar-color: var(--base-tooltip-text-color, light-dark(var(--we-bg), var(--we-text-color)));
+  /* Its buttons' keyboard-focus ring: the pill's own text color — the pill is dark in BOTH modes, so the
+     light-mode focus color (a darkened primary) would vanish on it. */
+  --we-selection-toolbar-focus-color: var(--we-selection-toolbar-color);
 
   /* Tooltips of the toolbar buttons / status items (core createTooltip) — the shared tooltip tokens */
   --we-tooltip-bg: var(--base-tooltip-bg, light-dark(color-mix(in srgb, var(--we-text-color) 85%, var(--we-bg)), oklch(from var(--we-bg) calc(l + 0.15) c h)));
@@ -65,19 +68,31 @@
   --we-popover-z-index: var(--base-z-popover, 7600);
   --we-tooltip-z-index: var(--base-z-tooltip, 9000);
 
-  /* Links in the document */
-  --we-link-color: var(--base-primary-text-color, light-dark(color-mix(in srgb, black 45%, var(--we-accent)), color-mix(in srgb, white 25%, var(--we-accent))));
+  /* Links in the document: the contract's primary-text formula on --we-accent (base-css-variables 2.3.0: the 45% black / 25% white mix
+     held to 4.5:1 — luminance <= 0.15 light / >= 0.38 dark). */
+  --we-link-color: var(--base-primary-text-color, light-dark(color(from color(from color-mix(in srgb, black 45%, var(--we-accent)) srgb-linear calc(r * min(1, 0.15 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(g * min(1, 0.15 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(b * min(1, 0.15 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))) srgb r g b), color(from color(from color(from oklch(from color-mix(in srgb, white 25%, var(--we-accent)) max(l, 0.7) c h) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)) srgb-linear calc(r + (1 - r) * clamp(0, (0.38 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(g + (1 - g) * clamp(0, (0.38 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(b + (1 - b) * clamp(0, (0.38 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1))) srgb r g b)));
   --we-link-color-hover: light-dark(color-mix(in srgb, black 25%, var(--we-link-color)), color-mix(in srgb, white 25%, var(--we-link-color)));
 
+  /* Keyboard-focus color (base-css-variables 2.3.0): the contract's --base-focused-outline-color — the
+     primary moved toward black (light) / white (dark, OKLCH lift first) just far enough for 3:1 on every
+     default surface — else that exact formula on --we-accent. Every focus mark draws with it, never the
+     raw accent (a navy accent is 1.4:1 on a dark surface). */
+  --we-focus-color: var(--base-focused-outline-color, light-dark(color(from color(from var(--we-accent) srgb-linear calc(r * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(g * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(b * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))) srgb r g b), color(from color(from color(from oklch(from var(--we-accent) max(l, 0.72) c h) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)) srgb-linear calc(r + (1 - r) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(g + (1 - g) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(b + (1 - b) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1))) srgb r g b)));
   /* Keyboard focus ring (:focus-visible only) of the toolbar / selection-toolbar buttons, the split view's output
      tabs and its output panel — the suite's shared --base-focused-outline. Drawn just outside a button (so it
      shows on a toggled, accent-filled one) and as far inside the output panel (a scroller clips an outer ring). */
-  --we-focus-outline: var(--base-focused-outline, var(--base-outline-width, 1px) solid var(--we-accent));
+  --we-focus-outline: var(--base-focused-outline, var(--base-outline-width, 2px) solid var(--we-focus-color));
   --we-focus-outline-offset: 1px;
 
   /* Selected node (image, horizontal rule, …), selected table cells, column-resize handle */
-  --we-selected-outline-color: var(--we-accent);
+  --we-selected-outline-color: var(--we-focus-color);
   --we-selected-cell-bg: var(--base-selected-bg, var(--base-primary-bg-subtle, light-dark(color-mix(in srgb, var(--we-accent) 10%, transparent), color-mix(in srgb, var(--we-accent) 20%, transparent))));
+
+  /* The editing surface's focus mark: the frame's border turns the focus color and a ring hugs it outside
+     (border + ring = one --base-outline-width line, like a focused field) while the document has focus —
+     nothing inside the text moves. The contract's field tokens. */
+  --we-surface-border-focus: var(--base-input-border-focus, var(--base-border-width, 1px) solid var(--we-focus-color));
+  --we-surface-box-shadow-focus: var(--base-input-box-shadow-focus, 0 0 0 calc(var(--base-outline-width, 2px) - var(--base-border-width, 1px)) var(--base-input-shadow-color-focus, var(--we-focus-color)));
 
   /* Inline code */
   --we-inline-code-bg: color-mix(in srgb, var(--we-text-color) 8%, transparent);
@@ -125,4 +140,9 @@
   --_km-menu-danger-color: var(--we-context-menu-danger-color);
   --_km-menu-divider-color: var(--we-context-menu-divider-color);
   --_km-menu-disabled-opacity: var(--we-context-menu-disabled-opacity);
+
+  /* Context menu as a sheet / drawer (`menu-presentation`): the close button's keyboard-focus color ->
+     the page-wide --km-sheet-close-focus-color -> --we-focus-color (so the ring follows --we-accent,
+     not core's --base-primary-color). The rest of the sheet chrome is core's --km-sheet-* as is. */
+  --_km-sheet-close-focus-color: var(--we-sheet-close-focus-color, var(--km-sheet-close-focus-color, var(--we-focus-color)));
 }
