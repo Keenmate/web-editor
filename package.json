@@ -43,7 +43,7 @@
     "dist",
     "docs",
     "component-variables.manifest.json",
-    "release-notes",
+    "release-notes/1.0.0-rc01.md",
     "custom-elements.json",
     "web-types.json",
     "vscode.html-custom-data.json",
