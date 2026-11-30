@@ -142,3 +142,19 @@ attribute path without any warning; only invalid *property* assignments warn
 (`rejected invalid value for property …`). Not an editor bug — the editor uses
 core converters as-is. `e2e/inputs.spec.ts` pins the current (silent) behaviour;
 if core starts warning on invalid attributes, flip that assertion.
+
+## ED-12. (Question, focus round 9d7c7d3) Three open decisions on the focus marks — OPEN
+
+The base-css-variables 2.3.0 focus round (`--we-focus-color`, commit 9d7c7d3) left three questions for the user:
+
+1. **Selection-toolbar pill ring.** The pill is dark in both modes; the token's light-mode focus colour (a darkened
+   primary) fails 3:1 on it even with the default blue. Its buttons ring in the pill's own text colour instead, through
+   the new `--we-selection-toolbar-focus-color`. Recommendation: keep.
+2. **Four new public knobs** beyond `--we-focus-color`: `--we-selection-toolbar-focus-color`,
+   `--we-sheet-close-focus-color`, `--we-surface-border-focus`, `--we-surface-box-shadow-focus`. Keep all public, or make
+   some internal (`--_we-*`)?
+3. **Surface focus line on mouse focus.** `.we-surface:has(.ProseMirror:focus-visible)` — a contenteditable matches
+   `:focus-visible` on a click too, so the line shows on every document focus, like a text field. Keyboard-only would
+   need own tracking (harder for a contenteditable). Recommendation: keep (native text-field behaviour).
+
+Decide before the editor's next rc publish.
