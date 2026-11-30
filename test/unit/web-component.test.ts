@@ -5,7 +5,7 @@
  * environment the engine tests use, so EditorView works here).
  */
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import { cleanup, listen, mount, nextTask, resetPageState, wait } from '@keenmate/web-components-core/testing';
+import { captureConsole, cleanup, listen, mount, nextTask, resetPageState, wait } from '@keenmate/web-components-core/testing';
 import type { KmEditorElement } from '../../src/web-component';
 import { getEditorEngine } from '../../src/web-component';
 
@@ -60,9 +60,11 @@ describe('<km-editor>', () => {
     el.destroy();
     expect(el.isDestroyed).toBe(true);
     expect(el.shadowRoot!.querySelector('.ProseMirror')).toBeNull();
+    const log = captureConsole(['warn']);
     el.remove();
     document.body.appendChild(el);
     await el.whenSettled();
+    expect(log.lines('warn')).toEqual([expect.stringContaining('was destroyed — reconnecting it does nothing')]);
     expect(el.shadowRoot!.querySelector('.ProseMirror')).toBeNull();
     expect(el.getMarkdown()).toBe('');
   });
@@ -150,7 +152,9 @@ describe('<km-editor>', () => {
     el.setViewMode('preview'); // already active: no event
     el.setViewMode('edit', { isSilent: true });
     expect(el.viewMode).toBe('edit');
+    const log = captureConsole(['warn']);
     el.setViewMode('bogus' as never); // invalid: warns, keeps the current mode, no event
+    expect(log.lines('warn')).toEqual([expect.stringContaining('rejected invalid value for property "viewMode"')]);
     expect(el.viewMode).toBe('edit');
     const seen = spy.log.map(({ kind, detail }) => {
       const d = detail as { viewMode: string; oldViewMode: string; source: string; controller: unknown };
@@ -343,6 +347,7 @@ describe('<km-editor> form', () => {
     const formatError = listen(el, 'value-format-error', { withTwins: true });
     const twin = () => formatError.log.filter((e) => e.kind === 'twin').map((e) => e.detail);
     const boom = new Error('boom');
+    const log = captureConsole(['error']);
     el.getValueFormatCallback = () => {
       throw boom;
     };
@@ -355,6 +360,11 @@ describe('<km-editor> form', () => {
     el.value = 'y';
     expect(calls.at(-1)).toEqual([boom, 'Nelze formátovat.']);
     expect(formatError.lastDetail).toEqual({ error: boom, value: 'y' });
+    expect(log.lines('error')).toEqual([
+      expect.stringContaining('getValueFormatCallback threw; submitting an empty value'),
+      expect.stringContaining('getValueFormatCallback threw; submitting an empty value'),
+      expect.stringContaining('getValueFormatCallback threw; submitting an empty value'),
+    ]);
     el.getValueFormatCallback = ({ value }) => value + '!';
     await el.whenSettled();
     expect(hidden(el)!.value).toBe('y!');

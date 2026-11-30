@@ -4,7 +4,7 @@
  * prompts. JSON attribute or property; applies live. Runs in happy-dom.
  */
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
-import { cleanup, mount, onCleanup, resetPageState } from '@keenmate/web-components-core/testing';
+import { captureConsole, cleanup, mount, onCleanup, resetPageState } from '@keenmate/web-components-core/testing';
 import type { KmEditorElement } from '../../src/web-component';
 import { getEditorEngine } from '../../src/web-component';
 import { labelKey, formatLabel, createLabelResolver } from '../../src/labels';
@@ -62,10 +62,15 @@ describe('label helpers', () => {
       // Page callback null → built-in; a throwing callback is logged and the next rule decides.
       reg.locale = { translateCallback: () => null };
       expect(label('ariaLabels.bold', undefined, 'Bold')).toBe('Bold');
+      const log = captureConsole(['error']);
       const throwing = createLabelResolver(() => null, null, () => () => { throw new Error('boom'); });
       reg.locale = { translateCallback: ({ template }: { template: string }) => `P:${template}` };
       expect(throwing('buttons.ok')).toBe('P:OK');
       expect(throwing('ariaLabels.insertLink', undefined, 'Insert link')).toBe('P:Insert link'); // the fallback is the template
+      expect(log.lines('error')).toEqual([
+        expect.stringContaining('translateCallback threw for "km-editor.buttons.ok"'),
+        expect.stringContaining('translateCallback threw for "km-editor.ariaLabels.insertLink"'),
+      ]);
   });
 
   it('a standalone EditorEngine takes a translateCallback option', async () => {
@@ -275,7 +280,9 @@ describe('<km-editor> labels', () => {
   it('rejects a non-string value (warns, keeps the previous labels)', async () => {
     const el = await mount('km-editor', { attrs: { value: 'x' } });
     el.labels = { 'ariaLabels.bold': 'B!' };
+    const log = captureConsole(['warn']);
     el.labels = { 'ariaLabels.bold': 3 } as never;
+    expect(log.lines('warn')).toEqual([expect.stringContaining('rejected invalid value for property "labels"')]);
     expect(el.labels).toEqual({ 'ariaLabels.bold': 'B!' });
   });
 });

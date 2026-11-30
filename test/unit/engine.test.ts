@@ -166,7 +166,9 @@ describe('EditorEngine — settings one way: setOptions / getOptions (C-CA-39)',
     const engine = new EditorEngine(await mount('div'), { markdown: 'x' });
     onCleanup(() => engine.destroy());
     const before = engine.getOptions().plugins;
+    const log = captureConsole(['warn']);
     engine.setOptions({ plugins: [] } as never);
+    expect(log.lines('warn')).toEqual([expect.stringContaining('"plugins" is construction-only')]);
     expect(engine.getOptions().plugins).toBe(before);
   });
 
