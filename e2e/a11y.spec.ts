@@ -21,16 +21,30 @@ test.describe('a11y — editing surface', () => {
         await expect(pm(page)).toHaveAttribute('aria-label', 'Editor');
     });
 
-    test('a <label for> names the surface (aria-labelledby by element reflection where supported)', async ({ page }) => {
+    test('a <label for> / wrapping <label> names the surface (its text as aria-label — core, no element reflection)', async ({ page }) => {
         const surface = pm(page, 'labelled');
         await expect(surface).toHaveAttribute('aria-label', 'Release notes');
-        const isReflected = await surface.evaluate((dom: any) => {
-            if (!('ariaLabelledByElements' in dom)) return null;
-            const els = dom.ariaLabelledByElements as Element[] | null;
-            return !!els && els.length === 1 && els[0] === document.querySelector('label[for="labelled"]');
-        });
-        expect(isReflected === null || isReflected === true).toBe(true);
-        await expect(editor(page, 'labelled').getByRole('textbox', { name: 'Release notes' })).toHaveCount(1);
+        await expect(editor(page, 'labelled').getByRole('textbox', { name: 'Release notes', exact: true })).toHaveCount(1);
+        // Core never sets ariaLabelledByElements (Firefox crashes reading it back once the a11y tree exists).
+        expect(await surface.evaluate((dom: any) => dom.ariaLabelledByElements ?? null)).toBeNull();
+        await expect(pm(page, 'wrapped')).toHaveAttribute('aria-label', 'Wrapped notes');
+        await expect(editor(page, 'wrapped').getByRole('textbox', { name: 'Wrapped notes', exact: true })).toHaveCount(1);
+    });
+
+    test('clicking a wrapping <label> (its text, outside the editor) focuses the editing surface', async ({ page }) => {
+        await page.locator('#wrap-label').click({ position: { x: 3, y: 3 } });
+        await expect(pm(page, 'wrapped')).toBeFocused();
+    });
+
+    test('a label present at build and removed later → the surface falls back to ariaLabels.editor', async ({ page }) => {
+        const surface = pm(page, 'unlabel');
+        await expect(surface).toHaveAttribute('aria-label', 'Soon gone');
+        await page.evaluate(() => document.getElementById('unlabel-label')!.remove());
+        await surface.focus();
+        await expect(surface).toHaveAttribute('aria-label', 'Rich text editor');
+        await expect(editor(page, 'unlabel').getByRole('textbox', { name: 'Rich text editor', exact: true })).toHaveCount(1);
+        await page.keyboard.type('x'); // a view update re-reads the engine's attributes — they agree with core
+        await expect(surface).toHaveAttribute('aria-label', 'Rich text editor');
     });
 
     test('clicking the <label for> focuses the editing surface; a disabled editor stays unfocused', async ({ page }) => {
@@ -71,6 +85,8 @@ test.describe('a11y — editing surface', () => {
     test('the host aria-label / aria-labelledby name the surface', async ({ page }) => {
         await expect(pm(page, 'named')).toHaveAttribute('aria-label', 'Comment body');
         await expect(pm(page, 'byref')).toHaveAttribute('aria-label', 'External heading');
+        await expect(editor(page, 'named').getByRole('textbox', { name: 'Comment body', exact: true })).toHaveCount(1);
+        await expect(editor(page, 'byref').getByRole('textbox', { name: 'External heading', exact: true })).toHaveCount(1);
     });
 
     test('read-only → aria-readonly; disabled → aria-disabled; both follow the flips', async ({ page }) => {

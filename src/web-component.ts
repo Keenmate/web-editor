@@ -278,20 +278,6 @@ export class KmEditorElement extends BlissElement<EditorEventMap, EditorControll
     keepScrollAcrossMove(this, () => [this.#layout.outputScroller]);
     // `el.value = …` assigned before upgrade: core lifts it off and replays it through
     // the `value` setter before the first build (core rc20) — a pre-build `setValue()`.
-    // A click aimed at the host itself — a `<label for>` / wrapping `<label>` activation (the browser
-    // re-targets it to the labelled form-associated element) — focuses the editing surface, like a native
-    // control. Clicks inside the shadow (toolbar, text) target their own nodes and are left alone.
-    // Not `delegatesFocus`: that would focus the first toolbar button and steal focus on chrome clicks.
-    this.addEventListener('click', (e) => {
-      if (e.composedPath()[0] !== this || this.isEffectivelyDisabled) return;
-      this.focus();
-    });
-    // The surface's name is re-read when the surface takes focus — the moment a screen reader speaks it — so a
-    // `<label for>` added / changed / removed after connect (or a changed host `id`) is picked up without a
-    // document-wide MutationObserver. Focus moves inside the chrome (toolbar, tabs) don't re-read it.
-    this.addEventListener('focusin', (e) => {
-      if (this.#engine && e.composedPath()[0] === this.#engine.view.dom) this.#reconcileSurfaceName();
-    });
   }
 
   // ── core lifecycle hooks ──────────────────────────────────────────────────
@@ -392,42 +378,6 @@ export class KmEditorElement extends BlissElement<EditorEventMap, EditorControll
     this.#engine.activate();
     this.#layout.activate();
     this.#chrome?.refresh();
-    this.#reconcileSurfaceName();
-  }
-
-  /**
-   * The editing surface's accessible name, from the host (like a native control's): its `aria-labelledby`
-   * elements, else its `aria-label`, else its `<label for>` / wrapping `<label>`s. `text: null` → the engine
-   * falls back to the `ariaLabels.editor` label.
-   */
-  #accessibleName(): { text: string | null; elements: Element[] } {
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const ids = (this.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
-    let elements: Element[] = ids.map((id) => root.getElementById?.(id) ?? null).filter((e): e is HTMLElement => !!e);
-    if (!elements.length) {
-      const own = this.getAttribute('aria-label')?.trim();
-      if (own) return { text: own, elements: [] };
-      elements = [...(this.internals?.labels ?? [])] as Element[];
-    }
-    const text = elements.map((e) => (e.textContent ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ');
-    return { text: text || null, elements: text ? elements : [] };
-  }
-
-  /**
-   * Point the surface at the host's visible label (ARIA element reflection, `ariaLabelledByElements` — the
-   * label lives outside the shadow root) where the browser has it; the `aria-label` copy of its text (engine
-   * attribute) names the surface everywhere else. Re-read on connect, on a labels change and when the surface
-   * takes focus (a label added after connect).
-   */
-  #reconcileSurfaceName(): void {
-    const engine = this.#engine;
-    if (!engine) return;
-    const dom = engine.view.dom as HTMLElement & { ariaLabelledByElements?: Element[] | null };
-    if ('ariaLabelledByElements' in dom) {
-      const { elements } = this.#accessibleName();
-      dom.ariaLabelledByElements = elements.length ? elements : null;
-    }
-    engine.refreshAttributes();
   }
 
   /**
@@ -484,8 +434,9 @@ export class KmEditorElement extends BlissElement<EditorEventMap, EditorControll
           get: () => this.config.viewMode as EditorViewMode,
           set: (mode, via) => this.#switchViewMode(mode, via === 'plugin' ? 'plugin' : this.#commandSource, false),
         },
-        // The editing surface's ARIA (role="textbox"): the host's own name and disabled state.
-        getAccessibleName: () => this.#accessibleName().text,
+        // The editing surface's ARIA (role="textbox"): the host's name (core `getHostLabel()`, the same text core
+        // writes onto the validity anchor — this surface) and disabled state.
+        getAccessibleName: () => this.getHostLabel(),
         isDisabled: () => this.isEffectivelyDisabled,
         isReadonly: () => this.#isReadonlyForCallbacks(),
       },
@@ -601,7 +552,6 @@ export class KmEditorElement extends BlissElement<EditorEventMap, EditorControll
     this.#chrome?.refresh();
     this.#engine?.refreshView();
     this.#layout.relabel();
-    this.#reconcileSurfaceName();
   }
 
   /** A page-wide `window.components.locale` change (core `/locale`): the strings re-resolve. */
@@ -675,6 +625,15 @@ export class KmEditorElement extends BlissElement<EditorEventMap, EditorControll
   /** The `valueMissing` message — the `errors.required` label. */
   protected override getRequiredMessage(): string {
     return this.#label('errors.required');
+  }
+
+  /**
+   * The host's label changed (core SPEC §6.6 "Labels": `<label for>` / wrapping `<label>` / `aria-label` /
+   * `aria-labelledby`; `null` = unlabelled). ProseMirror owns the surface's attributes, so the engine re-renders
+   * its `aria-label` (`getHostLabel()`, else `ariaLabels.editor`) — core then never writes it.
+   */
+  protected override labelChanged(_label: string | null): void {
+    this.#engine?.refreshAttributes();
   }
 
   /** The validation bubble points at the editing surface (the `contenteditable`); no engine → the host. */

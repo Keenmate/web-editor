@@ -10,6 +10,14 @@ The first release — nothing has been published to npm before it. Everything be
 BREAKING entries record changes made during development and only matter to code written against an unpublished
 build (a `file:` link or a git checkout).
 
+### Fixed — labels reach the editing surface through core (core 1.0.0-rc29) (2026-11-30)
+- A `<label for>` / wrapping `<label>` click focuses the text and the label names it (`aria-label`) — now core's
+  form-label bridge over the validity anchor (the ProseMirror surface), SPEC §6.6 "Labels". The editor's own copy
+  (host click / `focusin` handlers, `#accessibleName()` / `#reconcileSurfaceName()`) is gone; the engine's
+  `aria-label` reads core's `getHostLabel()`, else `ariaLabels.editor`, re-applied from core's `labelChanged()` hook
+  (a label removed later falls back correctly). No more `ariaLabelledByElements` (ARIA
+  element reflection) on the surface — Firefox crashes the page reading it back once the accessibility tree exists.
+
 ### Changed — focus marks readable with any primary (base-css-variables 2.3.0) (2026-11-30)
 - New **`--we-focus-color`**: `--base-focused-outline-color`, else the contract's exact formula on `--we-accent` (the
   primary darkened / OKLCH-lifted just far enough for 3:1 on every surface). `--we-focus-outline` (toolbar /

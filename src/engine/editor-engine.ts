@@ -103,8 +103,8 @@ export interface EditorEngineHost {
     set(mode: EditorViewMode, via: 'command' | 'plugin'): void;
   };
   /**
-   * The editing surface's accessible name (`aria-label`): the host's own name (its `aria-label`, or the
-   * text of its `<label>`s). `null` / absent → the engine's `ariaLabels.editor` label.
+   * The editing surface's accessible name (`aria-label`): the host's name (core `getHostLabel()` — its
+   * `aria-labelledby` / `aria-label` / `<label>`s). `null` / absent → the engine's `ariaLabels.editor` label.
    */
   getAccessibleName?(): string | null;
   /** Whether the host is (effectively) disabled — the surface then says `aria-disabled="true"`, not `aria-readonly`. */

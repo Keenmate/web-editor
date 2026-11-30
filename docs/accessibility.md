@@ -114,10 +114,10 @@ Every name comes from `labels` (English defaults, translatable per key — see
 - dialogs: `headers.*` (titles), `buttons.ok` / `buttons.cancel`, `ariaLabels.close` (the ✕);
 - the editing surface (`role="textbox"`), like a native control: the element's `aria-labelledby` elements,
   else its `aria-label`, else its `<label for>` / wrapping `<label>` — else `ariaLabels.editor`
-  ("Rich text editor"). A label element is referenced through `ariaLabelledByElements` where the browser
-  has ARIA element reflection (the label sits outside the shadow root), and its text is copied into the
-  surface's `aria-label` everywhere. Re-read on connect, on a `labels` / locale change and whenever the
-  surface takes focus — a label added, reworded or removed later is picked up the next time it is focused;
+  ("Rich text editor"). The label's text is copied into the surface's `aria-label` (core's form-label bridge
+  over the validity anchor, SPEC §6.6 "Labels" — the label sits outside the shadow root; no ARIA element
+  reflection). Re-read after every change, on connect and whenever the surface takes focus — a label added,
+  reworded or removed later is picked up the next time it is focused. A label click focuses the surface;
 - the loader: `ariaLabels.loading`; the split tabs: `buttons.markdownTab` / `htmlTab` / `jsonTab`, their
   tab list `ariaLabels.outputTabs`;
   the sheet / drawer menu chrome: `buttons.back` / `ariaLabels.close`.
