@@ -4,7 +4,8 @@
  * outward `change` / `ready` / `view-mode-change` events. Runs in happy-dom (the same
  * environment the engine tests use, so EditorView works here).
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { cleanup, listen, mount, nextTask, resetPageState, wait } from '@keenmate/web-components-core/testing';
 import type { KmEditorElement } from '../../src/web-component';
 import { getEditorEngine } from '../../src/web-component';
 
@@ -13,14 +14,10 @@ beforeAll(async () => {
   await import('../../src/index');
 });
 
-/** Mount a fresh element with the given attributes, settled and connected. */
-async function mount(attrs: Record<string, string> = {}): Promise<KmEditorElement> {
-  const el = document.createElement('km-editor') as KmEditorElement;
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  document.body.appendChild(el);
-  await el.whenSettled();
-  return el;
-}
+afterEach(() => {
+  cleanup();
+  resetPageState();
+});
 
 describe('<km-editor>', () => {
   it('registers the custom element', () => {
@@ -28,41 +25,38 @@ describe('<km-editor>', () => {
   });
 
   it('builds from a markdown value and becomes ready', async () => {
-    const el = await mount({ value: '# Hello', 'content-format': 'markdown' });
+    const el = await mount('km-editor', { attrs: { value: '# Hello', 'content-format': 'markdown' } });
     expect(el.isReady).toBe(true);
     expect(el.getMarkdown()).toContain('# Hello');
     expect(el.getHTML()).toContain('<h1');
   });
 
   it('fires the `ready` event once', async () => {
-    const el = document.createElement('km-editor') as KmEditorElement;
-    let readyCount = 0;
-    el.addEventListener('ready', () => readyCount++);
-    document.body.appendChild(el);
-    await el.whenSettled();
-    expect(readyCount).toBe(1);
+    const el = document.createElement('km-editor');
+    const ready = listen(el, 'ready');
+    await mount(el);
+    expect(ready.count).toBe(1);
     expect(el.isReady).toBe(true);
   });
 
   it('core `defer` holds the first build until release()', async () => {
-    const el = document.createElement('km-editor') as KmEditorElement;
+    const el = document.createElement('km-editor');
     el.shouldDefer = true;
-    let readyCount = 0;
-    el.addEventListener('ready', () => readyCount++);
-    document.body.appendChild(el);
+    const ready = listen(el, 'ready');
+    await mount(el);
     el.setAttribute('value', '# Deferred');
-    await new Promise((r) => setTimeout(r, 0));
+    await nextTask();
     expect(el.isReady).toBe(false);
     expect(el.shadowRoot!.querySelector('.ProseMirror')).toBeNull();
     el.release();
     await el.whenReady();
-    expect(readyCount).toBe(1);
+    expect(ready.count).toBe(1);
     expect(el.hasAttribute('ready')).toBe(true);
     expect(el.getMarkdown()).toContain('# Deferred');
   });
 
   it('destroy() tears the engine down for good — re-inserting does not rebuild', async () => {
-    const el = await mount({ value: '# Gone' });
+    const el = await mount('km-editor', { attrs: { value: '# Gone' } });
     el.destroy();
     expect(el.isDestroyed).toBe(true);
     expect(el.shadowRoot!.querySelector('.ProseMirror')).toBeNull();
@@ -74,7 +68,7 @@ describe('<km-editor>', () => {
   });
 
   it('`value` property replaces the live document; the `value` attribute stays the default', async () => {
-    const el = await mount({ value: '# Initial' });
+    const el = await mount('km-editor', { attrs: { value: '# Initial' } });
     el.value = '# Assigned';
     expect(el.getMarkdown()).toContain('# Assigned');
     expect(el.getAttribute('value')).toBe('# Initial');
@@ -82,7 +76,7 @@ describe('<km-editor>', () => {
   });
 
   it('reads live content via the active format lens', async () => {
-    const el = await mount({ value: '# Title', 'content-format': 'markdown' });
+    const el = await mount('km-editor', { attrs: { value: '# Title', 'content-format': 'markdown' } });
     expect(el.value).toContain('# Title');
     expect(el.defaultValue).toBe('# Title');
     el.contentFormat = 'html';
@@ -93,24 +87,24 @@ describe('<km-editor>', () => {
   });
 
   it('setValue replaces the document', async () => {
-    const el = await mount({ value: '# One' });
+    const el = await mount('km-editor', { attrs: { value: '# One' } });
     el.setValue('# Two', 'markdown');
     expect(el.getMarkdown()).toContain('# Two');
     expect(el.getMarkdown()).not.toContain('# One');
   });
 
   it('emits `change` with the content in the active format', async () => {
-    const el = await mount({ value: 'start', 'content-format': 'markdown' });
-    const details: Array<{ value: string; contentFormat: string }> = [];
-    el.addEventListener('change', (e) => details.push((e as CustomEvent).detail));
+    const el = await mount('km-editor', { attrs: { value: 'start', 'content-format': 'markdown' } });
+    const change = listen(el, 'change');
+    const details = () => change.details as Array<{ value: string; contentFormat: string }>;
     el.setValue('changed', 'markdown');
-    expect(details.length).toBeGreaterThan(0);
-    expect(details.at(-1)!.contentFormat).toBe('markdown');
-    expect(details.at(-1)!.value).toContain('changed');
+    expect(details().length).toBeGreaterThan(0);
+    expect(details().at(-1)!.contentFormat).toBe('markdown');
+    expect(details().at(-1)!.value).toContain('changed');
   });
 
   it('readonly disables editing; clearing it re-enables', async () => {
-    const el = await mount({ value: 'x', readonly: '' });
+    const el = await mount('km-editor', { attrs: { value: 'x', readonly: '' } });
     expect(getEditorEngine(el)!.isEditable()).toBe(false);
     el.removeAttribute('readonly');
     await el.whenSettled();
@@ -118,43 +112,36 @@ describe('<km-editor>', () => {
   });
 
   it('view-mode="preview" forces read-only', async () => {
-    const el = await mount({ value: 'x', 'view-mode': 'preview' });
+    const el = await mount('km-editor', { attrs: { value: 'x', 'view-mode': 'preview' } });
     expect(getEditorEngine(el)!.isEditable()).toBe(false);
   });
 
   it('reflects `contentFormat`; switching it is silent (no `change`)', async () => {
-    const el = await mount({ value: '# H', 'content-format': 'markdown' });
-    const formats: string[] = [];
-    el.addEventListener('change', (e) => formats.push((e as CustomEvent).detail.contentFormat));
+    const el = await mount('km-editor', { attrs: { value: '# H', 'content-format': 'markdown' } });
+    const change = listen(el, 'change');
     el.setAttribute('content-format', 'html');
     await el.whenSettled();
     el.contentFormat = 'markdown';
     await el.whenSettled();
     expect(el.getAttribute('content-format')).toBe('markdown');
     expect(el.value).toContain('# H');
-    expect(formats).toEqual([]);
+    expect(change.details).toEqual([]);
   });
 
   it('switching `viewMode` (attribute or property) is silent (no `view-mode-change`)', async () => {
-    const el = await mount({ value: 'x' });
-    const modes: string[] = [];
-    el.addEventListener('view-mode-change', (e) => modes.push((e as CustomEvent).detail.viewMode));
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
+    const modes = listen(el, 'view-mode-change');
     el.setAttribute('view-mode', 'split');
     await el.whenSettled();
     el.viewMode = 'preview';
     await el.whenSettled();
     expect(el.getAttribute('view-mode')).toBe('preview');
-    expect(modes).toEqual([]);
+    expect(modes.details).toEqual([]);
   });
 
   it('setViewMode() fires `view-mode-change` { viewMode, oldViewMode, source: "api" } unless isSilent', async () => {
-    const el = await mount({ value: 'x' });
-    const seen: unknown[] = [];
-    el.onViewModeChange = (d) => seen.push(['twin', d.viewMode, d.oldViewMode, d.source]);
-    el.addEventListener('view-mode-change', (e) => {
-      const d = (e as CustomEvent).detail;
-      seen.push(['event', d.viewMode, d.oldViewMode, d.source, Object.keys(d).sort(), d.controller === el.controller]);
-    });
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
+    const spy = listen(el, 'view-mode-change', { withTwins: true });
     el.setViewMode('split');
     expect(el.viewMode).toBe('split');
     expect(el.getAttribute('view-mode')).toBe('split');
@@ -165,6 +152,12 @@ describe('<km-editor>', () => {
     expect(el.viewMode).toBe('edit');
     el.setViewMode('bogus' as never); // invalid: warns, keeps the current mode, no event
     expect(el.viewMode).toBe('edit');
+    const seen = spy.log.map(({ kind, detail }) => {
+      const d = detail as { viewMode: string; oldViewMode: string; source: string; controller: unknown };
+      return kind === 'twin'
+        ? ['twin', d.viewMode, d.oldViewMode, d.source]
+        : ['event', d.viewMode, d.oldViewMode, d.source, Object.keys(d).sort(), d.controller === el.controller];
+    });
     expect(seen).toEqual([
       ['twin', 'split', 'edit', 'api'],
       ['event', 'split', 'edit', 'api', ['oldViewMode', 'source', 'viewMode'], true],
@@ -174,10 +167,7 @@ describe('<km-editor>', () => {
   });
 
   it('controller.runCommand("view-…") reports source "api"; a plugin port reports "plugin"', async () => {
-    // Running a command focuses the view: only one live editor in the document
-    // (happy-dom's shadow activeElement breaks with several).
-    document.querySelectorAll('km-editor').forEach((e) => e.remove());
-    const el = await mount({ value: 'x' });
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
     let setup: { setViewMode?: (m: 'edit' | 'split' | 'preview' | 'inline') => void } = {};
     let stageSet: ((m: 'edit' | 'split' | 'preview' | 'inline') => void) | undefined;
     const { defaultPlugins } = await import('../../src/engine/default-plugins');
@@ -189,20 +179,18 @@ describe('<km-editor>', () => {
         pipelines: [{ name: 'vm:probe', timing: 'sync', stages: [{ id: 'grab', kind: 'derive', run: (_c: unknown, rt: { setViewMode?: typeof stageSet }) => { stageSet = rt.setViewMode; return { action: 'resolve' }; } }] }],
       } as never,
     ];
-    const sources: string[] = [];
-    el.addEventListener('view-mode-change', (e) => sources.push(`${(e as CustomEvent).detail.viewMode}:${(e as CustomEvent).detail.source}`));
+    const modes = listen<CustomEvent<{ viewMode: string; source: string }>>(el, 'view-mode-change');
     el.controller.runCommand('view-split');
     setup.setViewMode!('preview');
     el.controller.runCommand('vm:probe');
     stageSet!('edit');
-    expect(sources).toEqual(['split:api', 'preview:plugin', 'edit:plugin']);
-    el.remove(); // runCommand focused the view: detach it (happy-dom shadow-selection quirk)
+    expect(modes.events.map((e) => `${e.detail.viewMode}:${e.detail.source}`)).toEqual(['split:api', 'preview:plugin', 'edit:plugin']);
   });
 
   it('assigning `value` / setValue({ isSilent }) is silent but syncs the hidden form input', async () => {
-    const el = await mount({ value: 'a', name: 'body', 'content-format': 'markdown' });
-    const changes: string[] = [];
-    el.addEventListener('change', (e) => changes.push((e as CustomEvent).detail.value));
+    const el = await mount('km-editor', { attrs: { value: 'a', name: 'body', 'content-format': 'markdown' } });
+    const change = listen<CustomEvent<{ value: string }>>(el, 'change');
+    const changes = () => change.events.map((e) => e.detail.value);
     el.value = '# assigned';
     expect(el.value).toContain('# assigned');
     const input = el.querySelector('input[type="hidden"]') as HTMLInputElement;
@@ -211,10 +199,10 @@ describe('<km-editor>', () => {
     expect(input.value).toContain('# quiet');
     el.controller.setValue('# quiet too', undefined, { isSilent: true });
     expect(input.value).toContain('# quiet too');
-    expect(changes).toEqual([]);
+    expect(changes()).toEqual([]);
     el.setValue('# loud');
-    expect(changes).toHaveLength(1);
-    expect(changes[0]).toContain('# loud');
+    expect(changes()).toHaveLength(1);
+    expect(changes()[0]).toContain('# loud');
   });
 });
 
@@ -222,7 +210,7 @@ describe('<km-editor> view modes', () => {
   const root = (el: KmEditorElement) => el.shadowRoot!.querySelector('.we-root')!;
 
   it('edit (default) renders just the editor surface', async () => {
-    const el = await mount({ value: '# Edit' });
+    const el = await mount('km-editor', { attrs: { value: '# Edit' } });
     expect(root(el).classList.contains('we-edit')).toBe(true);
     expect(root(el).getAttribute('part')).toBe('container');
     expect(el.shadowRoot!.querySelector('.km-editor')).toBeTruthy();
@@ -230,7 +218,7 @@ describe('<km-editor> view modes', () => {
   });
 
   it('split renders a live output panel reflecting the document', async () => {
-    const el = await mount({ value: '# Split', 'view-mode': 'split' });
+    const el = await mount('km-editor', { attrs: { value: '# Split', 'view-mode': 'split' } });
     expect(root(el).classList.contains('we-split')).toBe(true);
     const pre = el.shadowRoot!.querySelector('.we-output-pre') as HTMLPreElement;
     expect(pre).toBeTruthy();
@@ -239,7 +227,7 @@ describe('<km-editor> view modes', () => {
   });
 
   it('split output tabs switch the serialization lens', async () => {
-    const el = await mount({ value: '# Tabs', 'view-mode': 'split' });
+    const el = await mount('km-editor', { attrs: { value: '# Tabs', 'view-mode': 'split' } });
     const pre = el.shadowRoot!.querySelector('.we-output-pre') as HTMLPreElement;
     const htmlTab = el.shadowRoot!.querySelector('.we-output-tabs button[data-format="html"]') as HTMLButtonElement;
     htmlTab.click();
@@ -248,7 +236,7 @@ describe('<km-editor> view modes', () => {
   });
 
   it('switching modes preserves the document (mount is re-parented, not rebuilt)', async () => {
-    const el = await mount({ value: '# Keep me', 'view-mode': 'edit' });
+    const el = await mount('km-editor', { attrs: { value: '# Keep me', 'view-mode': 'edit' } });
     const before = el.getMarkdown();
     el.setAttribute('view-mode', 'split');
     await el.whenSettled();
@@ -259,20 +247,20 @@ describe('<km-editor> view modes', () => {
   });
 
   it('preview renders read-only', async () => {
-    const el = await mount({ value: 'x', 'view-mode': 'preview' });
+    const el = await mount('km-editor', { attrs: { value: 'x', 'view-mode': 'preview' } });
     expect(root(el).classList.contains('we-preview')).toBe(true);
     expect(getEditorEngine(el)!.isEditable()).toBe(false);
   });
 
   it('inline renders a floating card (no anchor → normal flow, no throw)', async () => {
-    const el = await mount({ value: 'x', 'view-mode': 'inline' });
+    const el = await mount('km-editor', { attrs: { value: 'x', 'view-mode': 'inline' } });
     expect(root(el).classList.contains('we-inline')).toBe(true);
   });
 });
 
 describe('<km-editor> empty document + placeholder', () => {
   it('starts with an empty document when no value is given', async () => {
-    const el = await mount();
+    const el = await mount('km-editor');
     expect(el.value).toBe('');
     const pm = el.shadowRoot!.querySelector('.ProseMirror')!;
     expect(pm.textContent).toBe('');
@@ -281,7 +269,7 @@ describe('<km-editor> empty document + placeholder', () => {
   });
 
   it('labels placeholders.document shows while empty, hides with content, applies live', async () => {
-    const el = await mount();
+    const el = await mount('km-editor');
     el.labels = { 'placeholders.document': 'Write something…' };
     await el.whenSettled();
     const pm = el.shadowRoot!.querySelector('.ProseMirror')!;
@@ -299,18 +287,13 @@ describe('<km-editor> form', () => {
   const hidden = (el: KmEditorElement) => (Array.from(el.children).find((c) => c instanceof HTMLInputElement && c.type === "hidden") as HTMLInputElement | undefined) ?? null;
 
   it('no `name` → no hidden input', async () => {
-    const el = await mount({ value: '# A' });
+    const el = await mount('km-editor', { attrs: { value: '# A' } });
     expect(hidden(el)).toBeNull();
   });
 
   it('`name` renders a light-DOM hidden input synced with the live value', async () => {
     const form = document.createElement('form');
-    document.body.appendChild(form);
-    const el = document.createElement('km-editor') as KmEditorElement;
-    el.setAttribute('name', 'body');
-    el.setAttribute('value', '# A');
-    form.appendChild(el);
-    await el.whenSettled();
+    const el = await mount('km-editor', { attrs: { name: 'body', value: '# A' }, parent: form });
     const input = hidden(el)!;
     expect(input.name).toBe('body');
     expect(input.value).toBe(el.value);
@@ -326,7 +309,7 @@ describe('<km-editor> form', () => {
   });
 
   it('disabled → the hidden input is disabled (not submitted)', async () => {
-    const el = await mount({ name: 'body', value: 'x' });
+    const el = await mount('km-editor', { attrs: { name: 'body', value: 'x' } });
     el.isDisabled = true;
     await el.whenSettled();
     expect(hidden(el)!.disabled).toBe(true);
@@ -336,7 +319,7 @@ describe('<km-editor> form', () => {
   });
 
   it('getValueFormatCallback formats only the submitted value; el.value stays the document', async () => {
-    const el = await mount({ name: 'body', value: '<h1>A</h1>', 'content-format': 'html' });
+    const el = await mount('km-editor', { attrs: { name: 'body', value: '<h1>A</h1>', 'content-format': 'html' } });
     const seen: Array<{ keys: string[]; contentFormat: string; isCtx: boolean }> = [];
     el.getValueFormatCallback = (ctx) => {
       seen.push({ keys: Object.keys(ctx).sort(), contentFormat: ctx.contentFormat, isCtx: ctx.element === el && ctx.controller === el.controller });
@@ -354,13 +337,11 @@ describe('<km-editor> form', () => {
   });
 
   it("a throwing getValueFormatCallback submits '', marks the host invalid, fires value-format-error; success clears", async () => {
-    const el = await mount({ name: 'body', value: 'x' });
+    const el = await mount('km-editor', { attrs: { name: 'body', value: 'x' } });
     const calls: Array<[unknown, string | undefined]> = [];
     (el as any).setFormatError = (error: unknown, message?: string) => calls.push([error, message]);
-    const events: Array<{ error: unknown; value: string }> = [];
-    el.addEventListener('value-format-error', (e) => events.push((e as CustomEvent).detail));
-    const twin: unknown[] = [];
-    el.onValueFormatError = (d) => twin.push(d);
+    const formatError = listen(el, 'value-format-error', { withTwins: true });
+    const twin = () => formatError.log.filter((e) => e.kind === 'twin').map((e) => e.detail);
     const boom = new Error('boom');
     el.getValueFormatCallback = () => {
       throw boom;
@@ -368,12 +349,12 @@ describe('<km-editor> form', () => {
     await el.whenSettled();
     expect(hidden(el)!.value).toBe('');
     expect(calls).toEqual([[boom, 'The value could not be formatted.']]);
-    expect(events).toEqual([{ error: boom, value: 'x' }]);
-    expect(twin[0]).toBe(events[0]);
+    expect(formatError.details).toEqual([{ error: boom, value: 'x' }]);
+    expect(twin()[0]).toBe(formatError.details[0]);
     el.labels = { 'errors.valueFormat': 'Nelze formátovat.' };
     el.value = 'y';
     expect(calls.at(-1)).toEqual([boom, 'Nelze formátovat.']);
-    expect(events.at(-1)).toEqual({ error: boom, value: 'y' });
+    expect(formatError.lastDetail).toEqual({ error: boom, value: 'y' });
     el.getValueFormatCallback = ({ value }) => value + '!';
     await el.whenSettled();
     expect(hidden(el)!.value).toBe('y!');
@@ -384,14 +365,13 @@ describe('<km-editor> form', () => {
   });
 
   it('form reset restores defaultValue silently (no `change`, like native form.reset())', async () => {
-    const el = await mount({ name: 'body', value: 'initial' });
+    const el = await mount('km-editor', { attrs: { name: 'body', value: 'initial' } });
     el.value = 'edited';
-    const changes: unknown[] = [];
-    el.addEventListener('change', (e) => changes.push(e));
+    const change = listen(el, 'change');
     el.formResetCallback();
     expect(el.value).toBe('initial');
     expect(hidden(el)!.value).toBe('initial');
-    expect(changes).toEqual([]);
+    expect(change.events).toEqual([]);
   });
 });
 
@@ -420,26 +400,25 @@ describe('<km-editor> pending loader (core renderLoader)', () => {
 
   async function mountSlow() {
     const { defaultPlugins } = await import('../../src/index');
-    const el = await mount();
+    const el = await mount('km-editor');
     const slow = slowPlugin();
     el.plugins = [...defaultPlugins(), slow.plugin];
     await el.whenSettled();
     const slot = el.shadowRoot!.querySelector('.we-pending') as HTMLElement;
     return { el, slot, release: slow.release };
   }
-  const tick = (ms = 10) => new Promise((r) => setTimeout(r, ms));
 
   it('shows the default .we__loader with role=status + labels ariaLabels.loading past the threshold, removes it after', async () => {
     const { el, slot, release } = await mountSlow();
     expect(slot.hidden).toBe(true);
     getEditorEngine(el)!.run('slow:run');
-    await tick();
+    await wait(10);
     expect(slot.hidden).toBe(false);
     expect(slot.getAttribute('role')).toBe('status');
     expect(slot.getAttribute('aria-label')).toBe('Loading…');
     expect(slot.querySelector('.we__loader')).toBeTruthy();
     release();
-    await tick();
+    await wait(10);
     expect(slot.hidden).toBe(true);
     expect(slot.hasAttribute('role')).toBe(false);
     expect(slot.childElementCount).toBe(0);
@@ -456,11 +435,11 @@ describe('<km-editor> pending loader (core renderLoader)', () => {
     };
     await el.whenSettled();
     getEditorEngine(el)!.run('slow:run');
-    await tick();
+    await wait(10);
     expect(slot.querySelector('.mine')).toBeTruthy();
     expect(slot.querySelector('.we__loader')).toBeNull();
     release();
-    await tick();
+    await wait(10);
     expect(slot.querySelector('.mine')).toBeNull();
     expect(seen).toEqual(['km-editor:pipeline:Nahrávám…', 'cleanup']);
   });

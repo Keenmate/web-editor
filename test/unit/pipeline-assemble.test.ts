@@ -7,7 +7,8 @@
  * a stage into another's pipeline, and a deferred locking pipeline writes to the
  * doc then unlocks.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { cleanup, mount, nextTask, onCleanup, resetPageState } from '@keenmate/web-components-core/testing';
 import { assemblePipelines, wrapCommandAsPipeline } from '../../src/engine/pipeline/assemble';
 import { runStagesSync } from '../../src/engine/pipeline/runner';
 import type { CommandSpec } from '../../src/engine/command-registry';
@@ -103,56 +104,56 @@ describe('assemblePipelines', () => {
 });
 
 describe('EditorEngine pipeline integration', () => {
-  const mount = (): HTMLElement => {
-    const el = document.createElement('div');
-    document.body.appendChild(el);
-    return el;
-  };
+  afterEach(() => {
+    cleanup();
+    resetPageState();
+  });
 
-  it('exposes every command as a pipeline and registers plugin pipelines', () => {
-    const engine = new EditorEngine(mount(), { markdown: 'hi', plugins: [...defaultPlugins(), imageBrowserPlugin()] });
+  it('exposes every command as a pipeline and registers plugin pipelines', async () => {
+    const engine = new EditorEngine(await mount('div'), { markdown: 'hi', plugins: [...defaultPlugins(), imageBrowserPlugin()] });
+    onCleanup(() => engine.destroy());
     expect(engine.pipelines.has('bold')).toBe(true); // command → pipeline
     expect(engine.pipelines.get('bold')!.timing).toBe('sync');
     expect(engine.pipelines.has('image:browser:pick')).toBe(true); // declared pipeline
     expect(engine.commands.has('image:browser:pick')).toBe(true); // surfaced as a command for the chrome
-    engine.destroy();
   });
 
-  it('a plugin can hook a stage into a command pipeline (runs on run())', () => {
+  it('a plugin can hook a stage into a command pipeline (runs on run())', async () => {
     const spy = vi.fn();
     const hook = definePlugin({
       name: 'bold-hook',
       stages: { bold: [{ before: 'bold', stage: { id: 'pre', run: () => { spy(); return { action: 'skip' }; } } }] },
     });
-    const engine = new EditorEngine(mount(), { markdown: 'hi', plugins: [...defaultPlugins(), hook] });
+    const engine = new EditorEngine(await mount('div'), { markdown: 'hi', plugins: [...defaultPlugins(), hook] });
+    onCleanup(() => engine.destroy());
     engine.run('bold');
     expect(spy).toHaveBeenCalledTimes(1);
-    engine.destroy();
   });
 
-  it('stages get the UI strings as rt.labels (no rt.label)', () => {
+  it('stages get the UI strings as rt.labels (no rt.label)', async () => {
     const seen: any[] = [];
     const hook = definePlugin({
       name: 'labels-hook',
       stages: { bold: [{ before: 'bold', stage: { id: 'pre', run: (_ctx, rt) => { seen.push(rt); return { action: 'skip' }; } } }] },
     });
-    const engine = new EditorEngine(mount(), { markdown: 'hi', labels: { 'buttons.ok': 'Dobře' }, plugins: [...defaultPlugins(), hook] });
+    const engine = new EditorEngine(await mount('div'), { markdown: 'hi', labels: { 'buttons.ok': 'Dobře' }, plugins: [...defaultPlugins(), hook] });
+    onCleanup(() => engine.destroy());
     engine.run('bold');
     expect(seen).toHaveLength(1);
     expect('label' in seen[0]).toBe(false);
     expect(seen[0].labels.text('buttons.ok')).toBe('Dobře');
-    engine.destroy();
   });
 
   it('runs a deferred locking pipeline: pick → upload → insert an image, unlocking after', async () => {
     const host: InteractionHost = {
       request: async () => ({ isCancelled: false, value: { url: 'data:image/png;base64,AAAA', name: 'x' } }),
     };
-    const engine = new EditorEngine(mount(), {
+    const engine = new EditorEngine(await mount('div'), {
       markdown: 'hi',
       plugins: [...defaultPlugins(), imageBrowserPlugin({ upload: async ({ asset }) => asset.url })],
       interactionHost: host,
     });
+    onCleanup(() => engine.destroy());
     const locks: boolean[] = [];
     engine.events.on('lock', (e) => locks.push(e.isLocked));
     const result = new Promise<void>((res) => {
@@ -160,10 +161,9 @@ describe('EditorEngine pipeline integration', () => {
     });
     engine.run('image:browser:pick');
     await result;
-    await new Promise((r) => setTimeout(r, 0)); // let the finally (unlock) settle
+    await nextTask(); // let the finally (unlock) settle
     expect(engine.getHTML()).toContain('<img');
     expect(locks).toEqual([true, false]); // locked for the run, unlocked after
     expect(engine.isEditable()).toBe(true);
-    engine.destroy();
   });
 });

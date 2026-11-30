@@ -6,6 +6,7 @@
  * `action` event, `beforeActionCallback` veto), and single-ctx callbacks.
  */
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { cleanup, listen, mount, nextTick, resetPageState, wait } from '@keenmate/web-components-core/testing';
 import type { KmEditorElement } from '../../src/web-component';
 import { getEditorEngine } from '../../src/web-component';
 import { definePlugin } from '../../src/engine/plugin';
@@ -16,34 +17,20 @@ beforeAll(async () => {
   await import('../../src/index');
 });
 afterEach(() => {
-  document.querySelectorAll('km-editor').forEach((el) => el.remove());
+  cleanup();
+  resetPageState();
 });
-
-async function mount(attrs: Record<string, string> = {}, setup?: (el: KmEditorElement) => void): Promise<KmEditorElement> {
-  const el = document.createElement('km-editor') as KmEditorElement;
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  setup?.(el);
-  document.body.appendChild(el);
-  await el.whenSettled();
-  return el;
-}
-
-const tick = async () => {
-  for (let i = 0; i < 5; i++) await Promise.resolve();
-};
 const toolbarButton = (el: KmEditorElement, action: string) =>
   el.shadowRoot!.querySelector(`.we-toolbar-zone [data-action="${action}"]`) as HTMLButtonElement;
 
 describe('events', () => {
   it('ready: twin and DOM event share one detail carrying controller + element (non-enumerable)', async () => {
-    const twin: unknown[] = [];
-    const dom: unknown[] = [];
-    const el = await mount({}, (e) => {
-      e.onReady = (d) => twin.push(d);
-      e.addEventListener('ready', (ev) => dom.push((ev as CustomEvent).detail));
-    });
+    const el = document.createElement('km-editor');
+    const ready = listen(el, 'ready', { withTwins: true });
+    await mount(el);
+    const twin = ready.log.filter((e) => e.kind === 'twin').map((e) => e.detail);
     expect(twin.length).toBe(1);
-    expect(dom[0]).toBe(twin[0]);
+    expect(ready.details[0]).toBe(twin[0]);
     const detail = twin[0] as { controller: unknown; element: unknown };
     expect(detail.controller).toBe(el.controller);
     expect(detail.element).toBe(el);
@@ -52,11 +39,10 @@ describe('events', () => {
   });
 
   it('change: onChange receives { value, contentFormat } + context', async () => {
-    const el = await mount({ value: 'a' });
-    const seen: any[] = [];
-    el.onChange = (d) => seen.push(d);
+    const el = await mount('km-editor', { attrs: { value: 'a' } });
+    const seen = listen(el, 'change', { withTwins: true });
     el.setValue('# changed', 'markdown');
-    const d = seen.at(-1);
+    const d = seen.log.filter((e) => e.kind === 'twin').at(-1)!.detail as any;
     expect(d.value).toContain('# changed');
     expect(d.contentFormat).toBe('markdown');
     expect(d.controller).toBe(el.controller);
@@ -65,26 +51,24 @@ describe('events', () => {
   });
 
   it('view-mode-change: assigning viewMode is silent — the twin is not called', async () => {
-    const el = await mount({ value: 'x' });
-    const modes: string[] = [];
-    el.onViewModeChange = (d) => modes.push(d.viewMode);
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
+    const modes = listen(el, 'view-mode-change', { withTwins: true });
     el.setAttribute('view-mode', 'split');
     await el.whenSettled();
-    expect(modes).toEqual([]);
+    expect(modes.log.filter((e) => e.kind === 'twin')).toEqual([]);
   });
 
   it('events are not composed', async () => {
-    const el = await mount({ value: 'x' });
-    let composed: boolean | undefined;
-    el.addEventListener('change', (e) => (composed = e.composed), { once: true });
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
+    const change = listen(el, 'change');
     el.setValue('y');
-    expect(composed).toBe(false);
+    expect(change.events[0].composed).toBe(false);
   });
 });
 
 describe('controller', () => {
   it('is the public facade — content I/O and commands, no engine', async () => {
-    const el = await mount({ value: '# Title' });
+    const el = await mount('km-editor', { attrs: { value: '# Title' } });
     const c = el.controller;
     expect(el.isReady).toBe(true);
     expect('isReady' in c).toBe(false);
@@ -111,7 +95,7 @@ describe('controller', () => {
 
 describe('toolbar items are core action items', () => {
   it('built-in defaults come from the command registry (text, tooltip with shortcut)', async () => {
-    const el = await mount({ value: 'x' });
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
     const bold = toolbarButton(el, 'bold');
     expect(bold.querySelector('svg')).not.toBeNull(); // the built-in SVG icon (core renderIcon)
     expect(bold.getAttribute('aria-label')).toBe('Bold');
@@ -120,7 +104,7 @@ describe('toolbar items are core action items', () => {
   });
 
   it('a click runs the command, then fires `action` (+ onAction) with the context (after the fact)', async () => {
-    const el = await mount({ value: '# Heading' });
+    const el = await mount('km-editor', { attrs: { value: '# Heading' } });
     const order: string[] = [];
     let detail: EditorActionEventDetail | undefined;
     el.onAction = (d) => {
@@ -129,7 +113,7 @@ describe('toolbar items are core action items', () => {
     };
     el.addEventListener('action', () => order.push(`dom:${el.getMarkdown().startsWith('#') ? 'before' : 'after'}`));
     toolbarButton(el, 'paragraph').click();
-    await tick();
+    await nextTick(5); // the core runAction chain
     expect(order).toEqual(['twin:paragraph', 'dom:after']);
     expect(el.getMarkdown()).not.toContain('#');
     expect(detail!.source).toBe('toolbar');
@@ -141,7 +125,7 @@ describe('toolbar items are core action items', () => {
   });
 
   it('beforeActionCallback → false cancels (no event, no command)', async () => {
-    const el = await mount({ value: '# Heading' });
+    const el = await mount('km-editor', { attrs: { value: '# Heading' } });
     const seen: string[] = [];
     el.beforeActionCallback = (d) => {
       seen.push(`before:${d.action}:${d.controller === el.controller}`);
@@ -149,22 +133,21 @@ describe('toolbar items are core action items', () => {
     };
     el.onAction = () => seen.push('action');
     toolbarButton(el, 'paragraph').click();
-    await tick();
+    await nextTick(5); // the core runAction chain
     expect(seen).toEqual(['before:paragraph:true']);
     expect(el.getMarkdown()).toContain('# Heading');
   });
 
   it('an async beforeActionCallback can allow', async () => {
-    const el = await mount({ value: '# Heading' });
+    const el = await mount('km-editor', { attrs: { value: '# Heading' } });
     el.beforeActionCallback = async () => undefined;
     toolbarButton(el, 'paragraph').click();
-    await tick();
+    await nextTick(5); // the core runAction chain
     expect(el.getMarkdown()).not.toContain('#');
   });
 
   it('custom items: onClick + action event with id, get*Callback(ctx), dividers', async () => {
     const clicks: EditorActionEventDetail[] = [];
-    const actions: EditorActionEventDetail[] = [];
     let ctxSeen: any;
     const custom = definePlugin({
       name: 'custom-items',
@@ -193,8 +176,9 @@ describe('toolbar items are core action items', () => {
         },
       ],
     });
-    const el = await mount({ value: 'x' }, (e) => (e.plugins = [...defaultPlugins(), custom]));
-    el.onAction = (d) => actions.push(d);
+    const el = await mount('km-editor', { attrs: { value: 'x' }, props: { plugins: [...defaultPlugins(), custom] } });
+    const action = listen(el, 'action', { withTwins: true });
+    const actions = () => action.log.filter((e) => e.kind === 'twin').map((e) => e.detail as EditorActionEventDetail);
     const group = el.shadowRoot!.querySelector('.we-group[data-group="mine"]')!;
     // Hidden item dropped → the trailing divider is trimmed too.
     expect(group.querySelectorAll('button').length).toBe(1);
@@ -207,17 +191,17 @@ describe('toolbar items are core action items', () => {
     expect(ctxSeen.controller).toBe(el.controller);
     expect(ctxSeen.element).toBe(el);
     save.click();
-    await tick();
+    await nextTick(5); // the core runAction chain
     expect(clicks.length).toBe(1);
-    expect(actions.length).toBe(1);
-    expect(actions[0]).toBe(clicks[0]); // onClick and the event share one detail
-    expect(actions[0].id).toBe('save');
-    expect(actions[0].action).toBe('custom');
+    expect(actions().length).toBe(1);
+    expect(actions()[0]).toBe(clicks[0]); // onClick and the event share one detail
+    expect(actions()[0].id).toBe('save');
+    expect(actions()[0].action).toBe('custom');
   });
 
   it('an unknown built-in (its plugin not loaded) renders disabled', async () => {
     const p = definePlugin({ name: 'ghost', toolbarGroups: [{ id: 'ghost', items: ['no-such-command'] }] });
-    const el = await mount({ value: 'x' }, (e) => (e.plugins = [...defaultPlugins(), p]));
+    const el = await mount('km-editor', { attrs: { value: 'x' }, props: { plugins: [...defaultPlugins(), p] } });
     expect(toolbarButton(el, 'no-such-command').disabled).toBe(true);
   });
 });
@@ -238,7 +222,7 @@ describe('single-ctx callbacks carry controller + element', () => {
       toolbarGroups: [{ id: 'probe', items: ['probe'] }],
       statusItems: [{ id: 'probe', render: (ctx) => (seen.push(['status', ctx]), 'P') }],
     });
-    const el = await mount({ value: 'x', statusbar: 'bottom' }, (e) => (e.plugins = [...defaultPlugins(), p]));
+    const el = await mount('km-editor', { attrs: { value: 'x', statusbar: 'bottom' }, props: { plugins: [...defaultPlugins(), p] } });
     for (const kind of ['toggled', 'enabled', 'status']) {
       const entry = seen.find(([k]) => k === kind);
       expect(entry, kind).toBeTruthy();
@@ -256,24 +240,28 @@ describe('single-ctx callbacks carry controller + element', () => {
   it('interactionHost.request(ctx) gets the request + signal + context; lock-change fires around the run', async () => {
     const { imageBrowserPlugin } = await import('../../src/plugins/image-browser');
     let reqCtx: any;
-    const locks: boolean[] = [];
-    const el = await mount({ value: 'x' }, (e) => {
-      e.plugins = [...defaultPlugins(), imageBrowserPlugin({ upload: async ({ asset, signal }) => (signal ? asset.url : '') })];
-      e.interactionHost = {
-        request: async (ctx) => {
-          reqCtx = ctx;
-          return { isCancelled: false, value: { url: 'data:image/png;base64,AAAA' } };
+    const pre = document.createElement('km-editor');
+    const lock = listen(pre, 'lock-change', { withTwins: true });
+    const el = await mount(pre, {
+      attrs: { value: 'x' },
+      props: {
+        plugins: [...defaultPlugins(), imageBrowserPlugin({ upload: async ({ asset, signal }) => (signal ? asset.url : '') })],
+        interactionHost: {
+          request: async (ctx: unknown) => {
+            reqCtx = ctx;
+            return { isCancelled: false, value: { url: 'data:image/png;base64,AAAA' } };
+          },
         },
-      };
-      e.onLockChange = (d) => locks.push(d.isLocked);
+      },
     });
+    const locks = () => lock.log.filter((e) => e.kind === 'twin').map((e) => (e.detail as { isLocked: boolean }).isLocked);
     el.controller.runCommand('image:browser:pick');
-    await new Promise((r) => setTimeout(r, 20));
+    await wait(20);
     expect(reqCtx.kind).toBe('cloud-picker');
     expect(reqCtx.signal).toBeInstanceOf(AbortSignal);
     expect(reqCtx.controller).toBe(el.controller);
     expect(reqCtx.element).toBe(el);
-    expect(locks).toEqual([true, false]);
+    expect(locks()).toEqual([true, false]);
     expect(getEditorEngine(el)!.getHTML()).toContain('<img');
   });
 });

@@ -4,7 +4,8 @@
  * visibility gating, active/enabled reflection, click-to-run) and the two floating
  * presenters as units against a raw engine. Runs in happy-dom.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { cleanup, listen, mount, nextTick, onCleanup, resetPageState } from '@keenmate/web-components-core/testing';
 import { TextSelection } from 'prosemirror-state';
 import type { KmEditorElement } from '../../src/web-component';
 import { getEditorEngine } from '../../src/web-component';
@@ -25,13 +26,10 @@ beforeAll(async () => {
   await import('../../src/index');
 });
 
-async function mount(attrs: Record<string, string> = {}): Promise<KmEditorElement> {
-  const el = document.createElement('km-editor') as KmEditorElement;
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  document.body.appendChild(el);
-  await el.whenSettled();
-  return el;
-}
+afterEach(() => {
+  cleanup();
+  resetPageState();
+});
 
 const bar = (el: KmEditorElement) => el.shadowRoot!.querySelector('.we-toolbar-zone') as HTMLElement;
 const cmd = (el: KmEditorElement, id: string) =>
@@ -39,7 +37,7 @@ const cmd = (el: KmEditorElement, id: string) =>
 
 describe('<km-editor> view-mode toolbar items', () => {
   it('the default toolbar ends with the view-edit / view-split / view-preview group', async () => {
-    const el = await mount({ value: 'x' });
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
     const groups = [...bar(el).querySelectorAll<HTMLElement>('.we-group')];
     const last = groups[groups.length - 1];
     expect(last.dataset.group).toBe('view');
@@ -53,38 +51,31 @@ describe('<km-editor> view-mode toolbar items', () => {
   });
 
   it('click switches the mode with source "user"; toggled state follows any path', async () => {
-    // Running a command focuses the view: only one live editor in the document
-    // (happy-dom's shadow activeElement breaks with several).
-    document.querySelectorAll('km-editor').forEach((e) => e.remove());
-    const el = await mount({ value: 'x' });
-    const seen: unknown[] = [];
-    el.addEventListener('view-mode-change', (e) => {
-      const d = (e as CustomEvent).detail;
-      seen.push([d.viewMode, d.oldViewMode, d.source]);
-    });
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
+    const modes = listen<CustomEvent<{ viewMode: string; oldViewMode: string; source: string }>>(el, 'view-mode-change');
+    const seen = () => modes.events.map(({ detail: d }) => [d.viewMode, d.oldViewMode, d.source]);
     cmd(el, 'view-split').click();
     await el.whenSettled();
     expect(el.viewMode).toBe('split');
     expect(el.getAttribute('view-mode')).toBe('split');
-    expect(seen).toEqual([['split', 'edit', 'user']]);
+    expect(seen()).toEqual([['split', 'edit', 'user']]);
     expect(cmd(el, 'view-split').getAttribute('aria-pressed')).toBe('true');
     expect(cmd(el, 'view-edit').hasAttribute('aria-pressed')).toBe(false);
     // silent assignment still re-renders the toggled state
     el.viewMode = 'preview';
     await el.whenSettled();
     expect(cmd(el, 'view-preview').getAttribute('aria-pressed')).toBe('true');
-    expect(seen).toHaveLength(1);
-    el.remove(); // the click focused the view: detach it (happy-dom shadow-selection quirk)
+    expect(seen()).toHaveLength(1);
   });
 
   it('labels buttons.viewEdit / … / ariaLabels.viewGroup override the texts', async () => {
-    const el = await mount({ value: 'x', labels: JSON.stringify({ 'buttons.viewEdit': 'Upravit', 'ariaLabels.viewGroup': 'Zobrazení' }) });
+    const el = await mount('km-editor', { attrs: { value: 'x', labels: { 'buttons.viewEdit': 'Upravit', 'ariaLabels.viewGroup': 'Zobrazení' } } });
     expect(cmd(el, 'view-edit').textContent).toBe('Upravit');
     expect(bar(el).querySelector('[data-group="view"]')!.getAttribute('aria-label')).toBe('Zobrazení');
   });
 
   it('is hidden in inline view mode', async () => {
-    const el = await mount({ value: 'x', 'view-mode': 'inline' });
+    const el = await mount('km-editor', { attrs: { value: 'x', 'view-mode': 'inline' } });
     expect(cmd(el, 'view-edit')).toBeNull();
     expect((bar(el).querySelector('[data-group="view"]') as HTMLElement).hidden).toBe(true);
   });
@@ -92,7 +83,7 @@ describe('<km-editor> view-mode toolbar items', () => {
 
 describe('<km-editor> static toolbar', () => {
   it('renders the command toolbar above the editor in edit mode', async () => {
-    const el = await mount({ value: '# Hi' });
+    const el = await mount('km-editor', { attrs: { value: '# Hi' } });
     expect(bar(el)).toBeTruthy();
     expect(cmd(el, 'bold')).toBeTruthy();
     expect(cmd(el, 'insert-table')).toBeTruthy();
@@ -106,7 +97,7 @@ describe('<km-editor> static toolbar', () => {
   });
 
   it('places the toolbar on the requested side', async () => {
-    const el = await mount({ value: 'x', toolbar: 'start' });
+    const el = await mount('km-editor', { attrs: { value: 'x', toolbar: 'start' } });
     expect(el.shadowRoot!.querySelector('.we-surface')!.classList.contains('we-tb-start')).toBe(true);
     el.setAttribute('toolbar', 'bottom');
     await el.whenSettled();
@@ -115,7 +106,7 @@ describe('<km-editor> static toolbar', () => {
   });
 
   it('renders divider-separated tool groups (core + plugin)', async () => {
-    const el = await mount({ value: 'x' });
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
     const groups = el.shadowRoot!.querySelectorAll('.we-toolbar-zone .we-group');
     expect(groups.length).toBeGreaterThan(1);
     const format = el.shadowRoot!.querySelector('.we-group[data-group="format"]')!;
@@ -127,12 +118,12 @@ describe('<km-editor> static toolbar', () => {
 
 describe('<km-editor> status bar', () => {
   it('is absent by default (statusbar="none")', async () => {
-    const el = await mount({ value: 'x' });
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
     expect(el.shadowRoot!.querySelector('.we-statusbar')).toBeNull();
   });
 
   it('renders live indicators when enabled', async () => {
-    const el = await mount({ value: 'one two three', statusbar: 'bottom' });
+    const el = await mount('km-editor', { attrs: { value: 'one two three', statusbar: 'bottom' } });
     const status = el.shadowRoot!.querySelector('.we-statusbar') as HTMLElement;
     expect(status).toBeTruthy();
     expect(status.hidden).toBe(false);
@@ -149,7 +140,7 @@ describe('<km-editor> status bar', () => {
   });
 
   it('hugs the body in top position (status between toolbar and editor)', async () => {
-    const el = await mount({ value: 'x', toolbar: 'top', statusbar: 'top' });
+    const el = await mount('km-editor', { attrs: { value: 'x', toolbar: 'top', statusbar: 'top' } });
     // Toolbar is the outer surface child; status sits inside the body, before the editor.
     const body = el.shadowRoot!.querySelector('.we-body')!;
     const kids = Array.from(body.children);
@@ -162,7 +153,7 @@ describe('<km-editor> status bar', () => {
   });
 
   it('supports a status bar on both edges (Chars top, Words bottom)', async () => {
-    const el = await mount({ value: 'hi there', statusbar: 'both' });
+    const el = await mount('km-editor', { attrs: { value: 'hi there', statusbar: 'both' } });
     const body = el.shadowRoot!.querySelector('.we-body')!;
     const slots = Array.from(body.children).filter((c) => c.classList.contains('we-status'));
     expect(slots.length).toBe(2); // top + bottom slots both present
@@ -180,7 +171,7 @@ describe('<km-editor> status bar', () => {
   });
 
   it('accepts custom plugins via the `plugins` property', async () => {
-    const el = await mount({ value: 'x', statusbar: 'bottom' });
+    const el = await mount('km-editor', { attrs: { value: 'x', statusbar: 'bottom' } });
     const p = definePlugin({
       name: 'custom-status',
       statusItems: [{ id: 'custom', align: 'start', render: () => 'CUSTOM' }],
@@ -193,7 +184,7 @@ describe('<km-editor> status bar', () => {
   });
 
   it('item icons follow core renderIcon: markup raw, a built-in name a km-icon mask (--_km-icon-<name>), a class list an icon-font <i>, else text; no icon → the text', async () => {
-    const el = await mount({ value: 'x' });
+    const el = await mount('km-editor', { attrs: { value: 'x' } });
     const p = definePlugin({
       name: 'icons',
       toolbarGroups: [
@@ -223,7 +214,7 @@ describe('<km-editor> status bar', () => {
   });
 
   it('preview (read-only) keeps only the view-mode group', async () => {
-    const el = await mount({ value: 'x', 'view-mode': 'preview' });
+    const el = await mount('km-editor', { attrs: { value: 'x', 'view-mode': 'preview' } });
     expect(bar(el).hidden).toBe(false);
     const shown = [...bar(el).querySelectorAll<HTMLElement>('.we-group')].filter((g) => !g.hidden);
     expect(shown.map((g) => g.dataset.group)).toEqual(['view']);
@@ -231,7 +222,7 @@ describe('<km-editor> status bar', () => {
   });
 
   it('readonly keeps only the view-mode group; disabled hides the toolbar', async () => {
-    const el = await mount({ value: 'x', readonly: '' });
+    const el = await mount('km-editor', { attrs: { value: 'x', readonly: '' } });
     const shown = () => [...bar(el).querySelectorAll<HTMLElement>('.we-group')].filter((g) => !g.hidden).map((g) => g.dataset.group);
     expect(shown()).toEqual(['view']);
     el.removeAttribute('readonly');
@@ -241,7 +232,7 @@ describe('<km-editor> status bar', () => {
   });
 
   it('hides the toolbar when toolbar="none"', async () => {
-    const el = await mount({ value: 'x', toolbar: 'none' });
+    const el = await mount('km-editor', { attrs: { value: 'x', toolbar: 'none' } });
     expect(bar(el).hidden).toBe(true);
     el.setAttribute('toolbar', 'top');
     await el.whenSettled();
@@ -254,12 +245,10 @@ describe('<km-editor> status bar', () => {
 // so the element describe above sticks to rendering/visibility and the toggled /
 // enabled / click-to-run behaviour is covered here on the raw renderer.
 describe('CommandBar', () => {
-  function setup(markdown = '# Hello world') {
-    const mountEl = document.createElement('div');
-    document.body.appendChild(mountEl);
-    const engine = new EditorEngine(mountEl, { markdown });
-    const parent = document.createElement('div');
-    document.body.appendChild(parent);
+  async function setup(markdown = '# Hello world') {
+    const engine = new EditorEngine(await mount('div'), { markdown });
+    onCleanup(() => engine.destroy());
+    const parent = await mount('div');
     const bar = new CommandBar(parent, defaultToolbarItems, createActionHost({ engine }));
     return { engine, bar, parent };
   }
@@ -271,19 +260,18 @@ describe('CommandBar', () => {
     );
 
   it('runs a command on click and reflects its toggled state', async () => {
-    const { engine, bar, parent } = setup();
+    const { engine, bar, parent } = await setup();
     select(engine, 2, 7); // inside "Hello world"
     btn(parent, 'bold').click();
-    await Promise.resolve(); // core runAction settles on a microtask
-    await Promise.resolve();
+    await nextTick(2); // core runAction settles on a microtask
     expect(engine.getMarkdown()).toContain('**');
     bar.refresh();
     expect(btn(parent, 'bold').classList.contains('toggled')).toBe(true);
     bar.destroy();
   });
 
-  it('reflects isEnabled — link disabled without a selection, enabled with one', () => {
-    const { engine, bar, parent } = setup();
+  it('reflects isEnabled — link disabled without a selection, enabled with one', async () => {
+    const { engine, bar, parent } = await setup();
     select(engine, 3, 3); // collapsed caret → link disabled (and no prompt on refresh)
     bar.refresh();
     expect(btn(parent, 'insert-link').disabled).toBe(true);
@@ -293,8 +281,8 @@ describe('CommandBar', () => {
     bar.destroy();
   });
 
-  it('setVisible toggles the whole bar', () => {
-    const { bar } = setup();
+  it('setVisible toggles the whole bar', async () => {
+    const { bar } = await setup();
     bar.setVisible(false);
     expect(bar.el.hidden).toBe(true);
     bar.setVisible(true);
@@ -304,12 +292,10 @@ describe('CommandBar', () => {
 });
 
 describe('SelectionToolbar', () => {
-  function setup(markdown = '# Hello world') {
-    const mountEl = document.createElement('div');
-    document.body.appendChild(mountEl);
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    const engine = new EditorEngine(mountEl, { markdown });
+  async function setup(markdown = '# Hello world') {
+    const engine = new EditorEngine(await mount('div'), { markdown });
+    onCleanup(() => engine.destroy());
+    const container = await mount('div');
     const toolbar = new SelectionToolbar({
       view: engine.view,
       host: createActionHost({ engine }),
@@ -319,15 +305,15 @@ describe('SelectionToolbar', () => {
     return { engine, toolbar, container };
   }
 
-  it('stays hidden for an empty selection', () => {
-    const { toolbar } = setup();
+  it('stays hidden for an empty selection', async () => {
+    const { toolbar } = await setup();
     toolbar.update();
     expect(toolbar.visible).toBe(false);
     toolbar.destroy();
   });
 
-  it('shows for a non-empty text selection', () => {
-    const { engine, toolbar } = setup();
+  it('shows for a non-empty text selection', async () => {
+    const { engine, toolbar } = await setup();
     engine.view.dispatch(
       engine.view.state.tr.setSelection(TextSelection.create(engine.view.state.doc, 2, 7))
     );
@@ -336,8 +322,8 @@ describe('SelectionToolbar', () => {
     toolbar.destroy();
   });
 
-  it('is suppressed while disabled', () => {
-    const { engine, toolbar } = setup();
+  it('is suppressed while disabled', async () => {
+    const { engine, toolbar } = await setup();
     engine.view.dispatch(
       engine.view.state.tr.setSelection(TextSelection.create(engine.view.state.doc, 2, 7))
     );
@@ -349,12 +335,10 @@ describe('SelectionToolbar', () => {
 });
 
 describe('ContextMenu', () => {
-  function setup() {
-    const mountEl = document.createElement('div');
-    document.body.appendChild(mountEl);
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    const engine = new EditorEngine(mountEl, { markdown: '# Hello' });
+  async function setup() {
+    const engine = new EditorEngine(await mount('div'), { markdown: '# Hello' });
+    onCleanup(() => engine.destroy());
+    const container = await mount('div');
     const menu = new ContextMenu({
       view: engine.view,
       host: createActionHost({ engine }),
@@ -367,8 +351,8 @@ describe('ContextMenu', () => {
   const contextmenu = () =>
     new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 });
 
-  it('opens a labelled menu at the cursor on contextmenu', () => {
-    const { engine, menu, container } = setup();
+  it('opens a labelled menu at the cursor on contextmenu', async () => {
+    const { engine, menu, container } = await setup();
     const ev = contextmenu();
     engine.view.dom.dispatchEvent(ev);
     expect(menu.open).toBe(true);
@@ -379,12 +363,10 @@ describe('ContextMenu', () => {
     expect(container.querySelector('.km-menu')).toBeNull();
   });
 
-  it('a toggle command is a menuitemcheckbox (aria-checked), the rest menuitems', () => {
-    const mountEl = document.createElement('div');
-    document.body.appendChild(mountEl);
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    const engine = new EditorEngine(mountEl, { markdown: '# Hello world' });
+  it('a toggle command is a menuitemcheckbox (aria-checked), the rest menuitems', async () => {
+    const engine = new EditorEngine(await mount('div'), { markdown: '# Hello world' });
+    onCleanup(() => engine.destroy());
+    const container = await mount('div');
     const menu = new ContextMenu({
       view: engine.view,
       host: createActionHost({ engine }),
@@ -404,8 +386,8 @@ describe('ContextMenu', () => {
     menu.destroy();
   });
 
-  it('is suppressed while disabled (native menu shows through)', () => {
-    const { engine, menu } = setup();
+  it('is suppressed while disabled (native menu shows through)', async () => {
+    const { engine, menu } = await setup();
     menu.setEnabled(false);
     const ev = contextmenu();
     engine.view.dom.dispatchEvent(ev);

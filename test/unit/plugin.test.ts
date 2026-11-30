@@ -3,16 +3,16 @@
  * custom plugins, a trimmed plugin set, and default-plugin parity. Runs against a
  * raw engine in happy-dom (light DOM, so no shadow-selection quirks).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
+import { cleanup, mount, onCleanup, resetPageState } from '@keenmate/web-components-core/testing';
 import { toggleMark } from 'prosemirror-commands';
 import { EditorEngine } from '../../src/engine/editor-engine';
 import { definePlugin, orderPlugins } from '../../src/engine/plugin';
 
-const mount = () => {
-  const el = document.createElement('div');
-  document.body.appendChild(el);
-  return el;
-};
+afterEach(() => {
+  cleanup();
+  resetPageState();
+});
 
 describe('orderPlugins', () => {
   it('orders dependencies before dependents (stable)', () => {
@@ -35,7 +35,7 @@ describe('orderPlugins', () => {
 });
 
 describe('serializer contract', () => {
-  it('throws when a plugin adds a node without a Markdown serializer', () => {
+  it('throws when a plugin adds a node without a Markdown serializer', async () => {
     const bad = definePlugin({
       name: 'bad',
       nodes: {
@@ -43,17 +43,19 @@ describe('serializer contract', () => {
       },
       // no markdown.nodes.widget → contract violation
     });
-    expect(() => new EditorEngine(mount(), { plugins: [bad] })).toThrow(
+    const host = await mount('div');
+    expect(() => new EditorEngine(host, { plugins: [bad] })).toThrow(
       /Serializer contract: node "widget"/
     );
   });
 
-  it('throws when a plugin adds a mark without a Markdown serializer', () => {
+  it('throws when a plugin adds a mark without a Markdown serializer', async () => {
     const bad = definePlugin({
       name: 'badmark',
       marks: { glow: { toDOM: () => ['span', 0], parseDOM: [{ tag: 'span.glow' }] } },
     });
-    expect(() => new EditorEngine(mount(), { plugins: [bad] })).toThrow(
+    const host = await mount('div');
+    expect(() => new EditorEngine(host, { plugins: [bad] })).toThrow(
       /Serializer contract: mark "glow"/
     );
   });
@@ -68,8 +70,9 @@ describe('custom plugin', () => {
     toolbarGroups: [{ id: 'strike', items: [{ action: 'strike', text: 'Strikethrough', icon: 'S' }] }],
   });
 
-  it('merges schema, command, group, and Markdown serializer', () => {
-    const engine = new EditorEngine(mount(), { plugins: [strike] });
+  it('merges schema, command, group, and Markdown serializer', async () => {
+    const engine = new EditorEngine(await mount('div'), { plugins: [strike] });
+    onCleanup(() => engine.destroy());
     expect(engine.schema.marks.strike).toBeTruthy();
     expect(engine.commands.has('strike')).toBe(true);
     expect(engine.toolbarGroups.some((g) => g.id === 'strike')).toBe(true);
@@ -81,8 +84,9 @@ describe('custom plugin', () => {
 });
 
 describe('trimmed plugin set', () => {
-  it('drops feature schema + items when no plugins are given', () => {
-    const engine = new EditorEngine(mount(), { plugins: [] });
+  it('drops feature schema + items when no plugins are given', async () => {
+    const engine = new EditorEngine(await mount('div'), { plugins: [] });
+    onCleanup(() => engine.destroy());
     expect(engine.schema.marks.link).toBeUndefined();
     expect(engine.schema.nodes.image).toBeUndefined();
     expect(engine.schema.nodes.table).toBeUndefined();
@@ -101,9 +105,10 @@ describe('trimmed plugin set', () => {
 });
 
 describe('status item override / remove (by id)', () => {
-  it('a matching id replaces a core item in place', () => {
+  it('a matching id replaces a core item in place', async () => {
     const p = definePlugin({ name: 'ovr', statusItems: [{ id: 'words', render: () => 'W!' }] });
-    const engine = new EditorEngine(mount(), { plugins: [p] });
+    const engine = new EditorEngine(await mount('div'), { plugins: [p] });
+    onCleanup(() => engine.destroy());
     const words = engine.statusItems.filter((i) => i.id === 'words');
     expect(words.length).toBe(1); // not duplicated
     expect(words[0].render(engine.createContext({ state: engine.view.state }))).toBe('W!'); // plugin's render wins
@@ -111,17 +116,19 @@ describe('status item override / remove (by id)', () => {
     expect(ids.indexOf('words')).toBeLessThan(ids.indexOf('chars')); // original slot kept
   });
 
-  it('removeStatusItems drops a core item', () => {
+  it('removeStatusItems drops a core item', async () => {
     const p = definePlugin({ name: 'rm', removeStatusItems: ['chars'] });
-    const engine = new EditorEngine(mount(), { plugins: [p] });
+    const engine = new EditorEngine(await mount('div'), { plugins: [p] });
+    onCleanup(() => engine.destroy());
     expect(engine.statusItems.some((i) => i.id === 'chars')).toBe(false);
     expect(engine.statusItems.some((i) => i.id === 'words')).toBe(true);
   });
 
-  it('later plugin wins on an id conflict', () => {
+  it('later plugin wins on an id conflict', async () => {
     const a = definePlugin({ name: 'a', statusItems: [{ id: 'x', render: () => 'A' }] });
     const b = definePlugin({ name: 'b', statusItems: [{ id: 'x', render: () => 'B' }] });
-    const engine = new EditorEngine(mount(), { plugins: [a, b] });
+    const engine = new EditorEngine(await mount('div'), { plugins: [a, b] });
+    onCleanup(() => engine.destroy());
     const x = engine.statusItems.filter((i) => i.id === 'x');
     expect(x.length).toBe(1);
     expect(x[0].render(engine.createContext({ state: engine.view.state }))).toBe('B');
@@ -129,10 +136,11 @@ describe('status item override / remove (by id)', () => {
 });
 
 describe('default plugins', () => {
-  it('reproduce the full editor (link/image/table + round-trip)', () => {
-    const engine = new EditorEngine(mount(), {
+  it('reproduce the full editor (link/image/table + round-trip)', async () => {
+    const engine = new EditorEngine(await mount('div'), {
       markdown: '[x](https://e.com) and ![a](img.png)',
     });
+    onCleanup(() => engine.destroy());
     expect(engine.schema.marks.link).toBeTruthy();
     expect(engine.schema.nodes.image).toBeTruthy();
     expect(engine.schema.nodes.table).toBeTruthy();

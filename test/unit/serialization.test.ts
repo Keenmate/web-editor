@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { wait } from '@keenmate/web-components-core/testing';
 import { schema } from '../../src/schema';
 import { docToHTML, htmlToDoc } from '../../src/engine/serialization/html';
 import { docToJSON, jsonToDoc } from '../../src/engine/serialization/json';
@@ -94,7 +95,7 @@ describe('HTML import safety (F2 / F3)', () => {
   it('parses into an inert document: an <img onerror> handler never runs', async () => {
     (window as any).xssCanary = 0;
     const doc = htmlToDoc('<p>x <img src="x-missing.png" onerror="window.xssCanary = 1"></p>', schema);
-    await new Promise((r) => setTimeout(r, 50));
+    await wait(50);
     expect((window as any).xssCanary).toBe(0);
     expect(docToHTML(doc, schema)).not.toContain('onerror');
   });
