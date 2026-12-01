@@ -369,6 +369,21 @@ SVG is asked) — so the link icon is `insertLink`, not `link`. A headless `Edit
 command's `icon`; `EDITOR_ICONS[name]` (exported) is the SVG, or pass `EDITOR_ICONS` as core `renderIcon`'s `defaults`
 for your own items. The button's accessible name is always the item `text` (an icon button's `aria-label`; a button without an icon shows the text itself).
 
+**Keyboard shortcuts.** Write plugin keys in ProseMirror keymap syntax with `Mod-` (`Mod-k`, `Mod-Shift-z`) — in a
+command's `keys` or the plugin's `keymap` hook. The editor resolves `Mod-` by core's OS answer
+(`getEnvironment().isApple`: `Meta-` on Apple, `Ctrl-` elsewhere — also the page's `window.components.os`, core
+1.0.0-rc30), the same answer that labels the key (`Ctrl+K` / `⌘K`, core `formatShortcut`), so a key and its label never
+disagree. It is read when the editor builds its state: set `window.components.os` before the editor loads. A
+`keymap()` you build yourself inside `pmPlugins` (or the engine's `prosemirrorPlugins`) bypasses this and keeps
+ProseMirror's own `navigator.platform` check — put the bindings in `keymap` / `keys` instead.
+
+```js
+const myPlugin = definePlugin({
+  name: 'save',
+  keymap: () => ({ 'Mod-s': (state, dispatch) => { api.save(); return true; } }), // ⌘S on a Mac, Ctrl+S elsewhere
+});
+```
+
 Writing plugins (schema nodes/marks, commands, keybindings, toolbar/menu items,
 the Markdown-serializer contract) and the content-pipeline layer are covered in
 [`docs/`](./README.md) — see the **[Pipelines guide](./pipelines/README.md)** (with
