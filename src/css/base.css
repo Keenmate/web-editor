@@ -71,14 +71,14 @@
 }
 
 /* Editor mount — flush inside the frame (the frame owns the border/radius). */
-.km-editor {
+.we-mount {
   flex: 1 1 auto;
   min-width: 0;
   min-height: var(--we-min-height);
   background: transparent;
 }
 
-.km-editor .ProseMirror {
+.we-mount .ProseMirror {
   min-height: var(--we-min-height);
 }
 
@@ -120,6 +120,6 @@
   max-width: 640px;
 }
 
-.we-root.we-inline .km-editor {
+.we-root.we-inline .we-mount {
   box-shadow: none;
 }

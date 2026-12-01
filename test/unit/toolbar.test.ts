@@ -135,7 +135,7 @@ describe('<km-editor> status bar', () => {
     const body = el.shadowRoot!.querySelector('.we-body')!;
     const kids = Array.from(body.children);
     expect(kids.indexOf(el.shadowRoot!.querySelector('.we-status')!)).toBeGreaterThan(
-      kids.indexOf(el.shadowRoot!.querySelector('.km-editor')!)
+      kids.indexOf(el.shadowRoot!.querySelector('.we-mount')!)
     );
   });
 
@@ -145,7 +145,7 @@ describe('<km-editor> status bar', () => {
     const body = el.shadowRoot!.querySelector('.we-body')!;
     const kids = Array.from(body.children);
     expect(kids.indexOf(el.shadowRoot!.querySelector('.we-status')!)).toBeLessThan(
-      kids.indexOf(el.shadowRoot!.querySelector('.km-editor')!)
+      kids.indexOf(el.shadowRoot!.querySelector('.we-mount')!)
     );
     // The toolbar is outside the body group (direct child of the surface).
     expect(el.shadowRoot!.querySelector('.we-surface > .we-toolbar')).toBeTruthy();

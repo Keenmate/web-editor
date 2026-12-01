@@ -79,7 +79,7 @@ export class ViewLayout {
     this.#label = opts.label;
 
     this.mount = document.createElement('div');
-    this.mount.className = 'km-editor';
+    this.mount.className = 'we-mount';
     this.mount.setAttribute('part', 'editor');
 
     // Toolbar slot — placed at the top of the root on every render; the chrome

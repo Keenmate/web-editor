@@ -17,7 +17,7 @@ test.describe('statusbar', () => {
         await expect(item(page, 'chars')).toHaveText('Chars: 21');
         const [s, e] = await Promise.all([
             strip(page, 'status-bottom').boundingBox(),
-            page.locator('km-editor#subject .km-editor').boundingBox(),
+            page.locator('km-editor#subject .we-mount').boundingBox(),
         ]);
         expect(s!.y).toBeGreaterThanOrEqual(e!.y + e!.height - 1);
     });
@@ -35,7 +35,7 @@ test.describe('statusbar', () => {
         await expect(page.locator('km-editor#subject [part="status-bottom"]')).toHaveCount(0);
         const [s, e] = await Promise.all([
             strip(page, 'status-top').boundingBox(),
-            page.locator('km-editor#subject .km-editor').boundingBox(),
+            page.locator('km-editor#subject .we-mount').boundingBox(),
         ]);
         expect(s!.y + s!.height).toBeLessThanOrEqual(e!.y + 1);
         await expect(item(page, 'words')).toHaveText('Words: 4');

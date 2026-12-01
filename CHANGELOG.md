@@ -13,6 +13,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the OS gets keys and labels that agree (before, the label said ⌘B while Ctrl+B ran it). The base keymap is
   `macBaseKeymap` (emacs Ctrl-a / Ctrl-e / Ctrl-h / Ctrl-d) on Apple, else `pcBaseKeymap`. Read when the editor builds
   its state — set `window.components.os` before the editor loads. `src/engine/platform-keymap.ts`.
+- Read-only select-all is core `matchesShortcut(event, 'Mod+A')` — ⌘A on Apple, Ctrl+A elsewhere (by the same OS
+  answer) — instead of Ctrl **or** ⌘ on every OS: on a Mac, Ctrl+A (line start) no longer selects the whole document.
+
+### Changed — BREAKING — the editor mount's class `km-editor` → `we-mount` (2026-12-01)
+- BREAKING: the `<div part="editor">` that holds the ProseMirror surface had the last `km-` class in the shadow root
+  (`km-` is core's shared-UI prefix); it is now `.we-mount`. A `custom-styles` / page-wide `customStyles` rule on
+  `.km-editor` → `.we-mount` (or `::part(editor)` from outside). No alias.
 
 ### Internal — core `^1.0.0-rc29` (2026-12-01)
 - `@keenmate/web-components-core` → `^1.0.0-rc29`, the release with the label support used by the "labels" fix below. No other change.
