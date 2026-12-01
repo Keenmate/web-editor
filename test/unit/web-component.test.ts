@@ -113,7 +113,7 @@ describe('<km-editor>', () => {
     expect(getEditorEngine(el)!.isEditable()).toBe(true);
   });
 
-  // Core rc29 has no `window.components.os` (rc30): force the OS through the detection inputs
+  // Force the OS through the detection inputs (navigator.platform + userAgentData)
   // (navigator.platform + userAgentData) and drop core's cached OS with resetPageState().
   function forceOS(platform: 'MacIntel' | 'Win32'): void {
     Object.defineProperty(navigator, 'platform', { value: platform, configurable: true });
@@ -173,7 +173,7 @@ describe('<km-editor>', () => {
 
   it('setViewMode() fires `view-mode-change` { viewMode, oldViewMode, source: "api" } unless isSilent', async () => {
     const el = await mount('km-editor', { attrs: { value: 'x' } });
-    const spy = listen(el, 'view-mode-change', { withTwins: true });
+    const spy = listen(el, 'view-mode-change', { shouldRecordOnHandlers: true });
     el.setViewMode('split');
     expect(el.viewMode).toBe('split');
     expect(el.getAttribute('view-mode')).toBe('split');
@@ -374,7 +374,7 @@ describe('<km-editor> form', () => {
     const el = await mount('km-editor', { attrs: { name: 'body', value: 'x' } });
     const calls: Array<[unknown, string | undefined]> = [];
     (el as any).setFormatError = (error: unknown, message?: string) => calls.push([error, message]);
-    const formatError = listen(el, 'value-format-error', { withTwins: true });
+    const formatError = listen(el, 'value-format-error', { shouldRecordOnHandlers: true });
     const twin = () => formatError.log.filter((e) => e.kind === 'twin').map((e) => e.detail);
     const boom = new Error('boom');
     const log = captureConsole(['error']);

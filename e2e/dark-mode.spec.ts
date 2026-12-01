@@ -103,7 +103,7 @@ test.describe('dark mode — signals', () => {
         await expectScheme(page, 'light');
     });
 
-    test('setThemeMode("dark") → dark; "auto" → back to the page', async ({ page }) => {
+    test('window.components.theme = "dark" → dark; "auto" → back to the page', async ({ page }) => {
         await page.evaluate(() => (window as any).fixture.setThemeMode('dark'));
         await expectScheme(page, 'dark');
         await page.evaluate(() => (window as any).fixture.setThemeMode('auto'));

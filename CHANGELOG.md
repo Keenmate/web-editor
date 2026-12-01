@@ -9,7 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed — shortcut keys follow the same OS as their labels (2026-12-01)
 - `Mod-` keybindings (`Mod-b`, `Mod-z`, a plugin's `Mod-k`, …) and the base keymap are resolved from core's OS answer
   (`getEnvironment().isApple`), the one that labels them (`Ctrl+B` / `⌘B`), instead of ProseMirror's own
-  `navigator.platform` check, which can't be overridden. With core 1.0.0-rc30's `window.components.os` a page that sets
+  `navigator.platform` check, which can't be overridden. With core 1.0.0's `window.components.os` a page that sets
   the OS gets keys and labels that agree (before, the label said ⌘B while Ctrl+B ran it). The base keymap is
   `macBaseKeymap` (emacs Ctrl-a / Ctrl-e / Ctrl-h / Ctrl-d) on Apple, else `pcBaseKeymap`. Read when the editor builds
   its state — set `window.components.os` before the editor loads. `src/engine/platform-keymap.ts`.

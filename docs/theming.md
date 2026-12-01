@@ -16,7 +16,7 @@ host is in:
 - **No signal** — the editor inherits the page's `color-scheme` (`html { color-scheme: light dark }`
   follows the OS).
 - **Page signal** — `data-theme` / `data-bs-theme` / `.dark` / `.light` on `<html>` or `<body>`, a
-  `theme-source` section, or core `setThemeMode()`: core mirrors it onto the host as
+  `theme-source` section, or core's page setting `window.components.theme`: core mirrors it onto the host as
   `data-context-theme`.
 - **Per instance** — `<km-editor data-theme="dark">` (or `"light"`) wins over the page.
 

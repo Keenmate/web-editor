@@ -31,7 +31,7 @@ export async function prop<T = unknown>(page: Page, name: string, id = 'subject'
 /** Live markdown of an editor. */
 /**
  * The keycap core formats for `Mod+<key>`: `⌘B` on Apple, else `Ctrl+B`. Core reads the OS from `navigator.platform`
- * before the UA (rc30), so Playwright's WebKit — a Mac UA on any host — follows the host OS like the other engines.
+ * before the UA (core 1.0.0), so Playwright's WebKit — a Mac UA on any host — follows the host OS like the other engines.
  */
 export async function modCap(page: Page, key: string): Promise<string> {
     const isApple = await page.evaluate(() => /^(Mac|iPhone|iPad|iPod)/.test(navigator.platform));

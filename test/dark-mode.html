@@ -6,7 +6,7 @@
 </head>
 <body>
     <!-- Targeted by e2e/dark-mode.spec.ts. The page starts with NO theme signal; each
-         test sets one (on <html>, <body>, the section, the host, or setThemeMode()). -->
+         test sets one (on <html>, <body>, the section, the host, or window.components.theme). -->
     <km-editor id="subject" content-format="html" statusbar="bottom"
         value='<h2>Title</h2><p>plain words with a <a href="https://keenmate.com">link</a> and <code>inline code</code></p><table><tbody><tr><th><p>Head</p></th><th><p>Col</p></th></tr><tr><td><p>cell</p></td><td><p>two</p></td></tr></tbody></table><pre><code>let answer = 42;</code></pre>'></km-editor>
 
@@ -16,11 +16,10 @@
 
     <script type="module">
         import '/src/index.ts';
-        import { setThemeMode } from '@keenmate/web-components-core';
         import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         ensureFixtureHooks();
-        window.fixture.setThemeMode = setThemeMode;
+        window.fixture.setThemeMode = (mode) => { window.components.theme = mode; };
 
         markFixtureReady();
     </script>

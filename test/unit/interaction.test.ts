@@ -26,7 +26,7 @@ const toolbarButton = (el: KmEditorElement, action: string) =>
 describe('events', () => {
   it('ready: twin and DOM event share one detail carrying controller + element (non-enumerable)', async () => {
     const el = document.createElement('km-editor');
-    const ready = listen(el, 'ready', { withTwins: true });
+    const ready = listen(el, 'ready', { shouldRecordOnHandlers: true });
     await mount(el);
     const twin = ready.log.filter((e) => e.kind === 'twin').map((e) => e.detail);
     expect(twin.length).toBe(1);
@@ -40,7 +40,7 @@ describe('events', () => {
 
   it('change: onChange receives { value, contentFormat } + context', async () => {
     const el = await mount('km-editor', { attrs: { value: 'a' } });
-    const seen = listen(el, 'change', { withTwins: true });
+    const seen = listen(el, 'change', { shouldRecordOnHandlers: true });
     el.setValue('# changed', 'markdown');
     const d = seen.log.filter((e) => e.kind === 'twin').at(-1)!.detail as any;
     expect(d.value).toContain('# changed');
@@ -52,7 +52,7 @@ describe('events', () => {
 
   it('view-mode-change: assigning viewMode is silent — the twin is not called', async () => {
     const el = await mount('km-editor', { attrs: { value: 'x' } });
-    const modes = listen(el, 'view-mode-change', { withTwins: true });
+    const modes = listen(el, 'view-mode-change', { shouldRecordOnHandlers: true });
     el.setAttribute('view-mode', 'split');
     await el.whenSettled();
     expect(modes.log.filter((e) => e.kind === 'twin')).toEqual([]);
@@ -177,7 +177,7 @@ describe('toolbar items are core action items', () => {
       ],
     });
     const el = await mount('km-editor', { attrs: { value: 'x' }, props: { plugins: [...defaultPlugins(), custom] } });
-    const action = listen(el, 'action', { withTwins: true });
+    const action = listen(el, 'action', { shouldRecordOnHandlers: true });
     const actions = () => action.log.filter((e) => e.kind === 'twin').map((e) => e.detail as EditorActionEventDetail);
     const group = el.shadowRoot!.querySelector('.we-group[data-group="mine"]')!;
     // Hidden item dropped → the trailing divider is trimmed too.
@@ -241,7 +241,7 @@ describe('single-ctx callbacks carry controller + element', () => {
     const { imageBrowserPlugin } = await import('../../src/plugins/image-browser');
     let reqCtx: any;
     const pre = document.createElement('km-editor');
-    const lock = listen(pre, 'lock-change', { withTwins: true });
+    const lock = listen(pre, 'lock-change', { shouldRecordOnHandlers: true });
     const el = await mount(pre, {
       attrs: { value: 'x' },
       props: {

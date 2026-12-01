@@ -372,7 +372,7 @@ for your own items. The button's accessible name is always the item `text` (an i
 **Keyboard shortcuts.** Write plugin keys in ProseMirror keymap syntax with `Mod-` (`Mod-k`, `Mod-Shift-z`) — in a
 command's `keys` or the plugin's `keymap` hook. The editor resolves `Mod-` by core's OS answer
 (`getEnvironment().isApple`: `Meta-` on Apple, `Ctrl-` elsewhere — also the page's `window.components.os`, core
-1.0.0-rc30), the same answer that labels the key (`Ctrl+K` / `⌘K`, core `formatShortcut`), so a key and its label never
+1.0.0), the same answer that labels the key (`Ctrl+K` / `⌘K`, core `formatShortcut`), so a key and its label never
 disagree. It is read when the editor builds its state: set `window.components.os` before the editor loads. A
 `keymap()` you build yourself inside `pmPlugins` (or the engine's `prosemirrorPlugins`) bypasses this and keeps
 ProseMirror's own `navigator.platform` check — put the bindings in `keymap` / `keys` instead.
