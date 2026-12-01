@@ -78,6 +78,9 @@
     },
     "examples": {
       "canonicalOrigin": "https://examples.web-editor.keenmate.dev"
+    },
+    "analytics": {
+      "plausibleSiteId": "pa-e2iDs81GtRjwO9__6Wfpa"
     }
   },
   "scripts": {
@@ -104,7 +107,7 @@
     "test:e2e:all": "playwright test"
   },
   "dependencies": {
-    "@keenmate/web-components-core": "^1.0.0-rc28",
+    "@keenmate/web-components-core": "^1.0.0-rc29",
     "markdown-it": "^14.1.0",
     "prismjs": "^1.29.0",
     "prosemirror-commands": "^1.5.2",

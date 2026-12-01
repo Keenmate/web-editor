@@ -6,6 +6,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.0.0-rc01] - 2026-11-22
 
+### Internal — core `^1.0.0-rc29` (2026-12-01)
+- `@keenmate/web-components-core` → `^1.0.0-rc29`, the release with the label support used by the "labels" fix below. No other change.
+
 The first release — nothing has been published to npm before it. Everything below is the work to date; the
 BREAKING entries record changes made during development and only matter to code written against an unpublished
 build (a `file:` link or a git checkout).
