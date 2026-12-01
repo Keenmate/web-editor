@@ -10,8 +10,7 @@
 import { EditorState, type Plugin } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import { history } from 'prosemirror-history';
-import { keymap } from 'prosemirror-keymap';
-import { baseKeymap } from 'prosemirror-commands';
+import { platformKeymap, platformBaseKeymap } from './engine/platform-keymap';
 import { splitListItem, liftListItem, sinkListItem } from 'prosemirror-schema-list';
 import { columnResizing, tableEditing, goToNextCell } from 'prosemirror-tables';
 
@@ -50,19 +49,19 @@ export function createEditorState(options: CreateEditorStateOptions = {}): Edito
       tableEditing(),
 
       // Structural keymap (non-command keys).
-      keymap({
+      platformKeymap({
         Enter: splitListItem(schema.nodes.list_item),
         Tab: goToNextCell(1),
         'Shift-Tab': goToNextCell(-1),
       }),
 
       // Fallback Tab handling for lists (when not in a table).
-      keymap({
+      platformKeymap({
         Tab: sinkListItem(schema.nodes.list_item),
         'Shift-Tab': liftListItem(schema.nodes.list_item),
       }),
 
-      keymap(baseKeymap),
+      platformBaseKeymap(),
 
       syntaxHighlightPlugin,
 

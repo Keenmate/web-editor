@@ -11,7 +11,7 @@
  * A registered command id is a built-in action name: a toolbar / menu item
  * `{ action: 'bold' }` (or the shorthand `'bold'`) runs it.
  */
-import { keymap } from 'prosemirror-keymap';
+import { platformKeymap } from './platform-keymap';
 import type { Command, EditorState, Plugin } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { formatShortcut as formatCoreShortcut } from '@keenmate/web-components-core/actions';
@@ -131,6 +131,6 @@ export class CommandRegistry {
         bindings[key] = spec.run;
       }
     }
-    return keymap(bindings);
+    return platformKeymap(bindings);
   }
 }

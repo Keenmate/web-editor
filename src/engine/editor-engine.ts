@@ -13,8 +13,7 @@ import { EditorState, type Plugin, type Transaction } from 'prosemirror-state';
 import { EditorView, type DirectEditorProps } from 'prosemirror-view';
 import { Node as PMNode, type Schema } from 'prosemirror-model';
 import { history } from 'prosemirror-history';
-import { keymap } from 'prosemirror-keymap';
-import { baseKeymap } from 'prosemirror-commands';
+import { platformKeymap, platformBaseKeymap } from './platform-keymap';
 import { splitListItem, liftListItem, sinkListItem } from 'prosemirror-schema-list';
 
 import { buildSchema } from '../schema';
@@ -333,14 +332,14 @@ export class EditorEngine {
         // so an in-table Tab wins and a list Tab falls through.
         ...plugins.flatMap((p) => {
           const km = p.keymap?.(ctx);
-          return km ? [keymap(km)] : [];
+          return km ? [platformKeymap(km)] : [];
         }),
-        keymap({
+        platformKeymap({
           Enter: splitListItem(schema.nodes.list_item),
           Tab: sinkListItem(schema.nodes.list_item),
           'Shift-Tab': liftListItem(schema.nodes.list_item),
         }),
-        keymap(baseKeymap),
+        platformBaseKeymap(),
         // `labels.placeholder` while the document is empty ('' = off).
         placeholderPlugin(() => this.label('placeholders.document')),
         ...(options.prosemirrorPlugins ?? []),
@@ -470,7 +469,7 @@ export class EditorEngine {
       const spec = this.commands.get(id);
       for (const key of spec?.keys ?? []) bindings[key] = () => this.#pipelines.run(id);
     }
-    return keymap(bindings);
+    return platformKeymap(bindings);
   }
 
   /** Lock / unlock editing for a gating run (separate state — `isReadonly` is never touched). */
