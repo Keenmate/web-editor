@@ -24,6 +24,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Internal — core `^1.0.0-rc29` (2026-12-01)
 - `@keenmate/web-components-core` → `^1.0.0-rc29`, the release with the label support used by the "labels" fix below. No other change.
 
+### Internal — devkit 1.0.0-rc18, package `files`, unit suite on core `/testing` (2026-11-30)
+- **`@keenmate/web-components-devkit` `^1.0.0-rc18`** (was `^1.0.0-rc15`): the published e2e kit (waits, spec-side
+  event recorders, reserved fixture keys).
+- The package ships only the current version's release notes: `files` lists `release-notes/1.0.0-rc01.md` (was the
+  whole `release-notes/` folder; rulebook D-RN-2 / C-RN-8).
+- Unit tests use core `/testing` (`mount`, `cleanup`, `resetPageState`, `captureConsole`, waits, event recorders)
+  instead of the suite's own copies; a test that triggers a log captures and asserts it instead of leaking it to
+  stderr. `happy-dom` devDependency `^20.14.6` (was `^15.11.7`).
+
 The first release — nothing has been published to npm before it. Everything below is the work to date; the
 BREAKING entries record changes made during development and only matter to code written against an unpublished
 build (a `file:` link or a git checkout).
