@@ -14,6 +14,7 @@ import { EditorView, type DirectEditorProps } from 'prosemirror-view';
 import { Node as PMNode, type Schema } from 'prosemirror-model';
 import { history } from 'prosemirror-history';
 import { platformKeymap, platformBaseKeymap } from './platform-keymap';
+import { matchesShortcut } from '@keenmate/web-components-core/actions';
 import { splitListItem, liftListItem, sinkListItem } from 'prosemirror-schema-list';
 
 import { buildSchema } from '../schema';
@@ -72,8 +73,8 @@ import {
 const readOnlyKeyboardProps: Pick<DirectEditorProps, 'handleDOMEvents'> = {
   handleDOMEvents: {
     keydown: (view, event) => {
-      if (view.editable || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return false;
-      if (event.key.toLowerCase() !== 'a') return false;
+      // `Mod+A` = ⌘A on Apple, Ctrl+A elsewhere, by core's OS answer (Ctrl+A on a Mac is line start).
+      if (view.editable || !matchesShortcut(event, 'Mod+A')) return false;
       const root = view.root as ShadowRoot & { getSelection?: () => Selection | null };
       const selection = (root.getSelection ? root.getSelection() : null) ?? document.getSelection();
       selection?.selectAllChildren(view.dom);

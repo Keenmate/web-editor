@@ -113,6 +113,36 @@ describe('<km-editor>', () => {
     expect(getEditorEngine(el)!.isEditable()).toBe(true);
   });
 
+  // Core rc29 has no `window.components.os` (rc30): force the OS through the detection inputs
+  // (navigator.platform + userAgentData) and drop core's cached OS with resetPageState().
+  function forceOS(platform: 'MacIntel' | 'Win32'): void {
+    Object.defineProperty(navigator, 'platform', { value: platform, configurable: true });
+    Object.defineProperty(navigator, 'userAgentData', { value: { platform: platform === 'MacIntel' ? 'macOS' : 'Windows' }, configurable: true });
+    resetPageState();
+  }
+
+  it.each([
+    ['macos', 'MacIntel', { metaKey: true }, { ctrlKey: true }],
+    ['windows', 'Win32', { ctrlKey: true }, { metaKey: true }],
+  ] as const)('read-only select-all follows the core OS (%s): Mod+A selects, the other modifier does not', async (_os, platform, mod, other) => {
+    forceOS(platform);
+    try {
+      const el = await mount('km-editor', { attrs: { value: 'one two', readonly: '' } });
+      const dom = getEditorEngine(el)!.view.dom;
+      const press = (mods: KeyboardEventInit) => {
+        const event = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true, ...mods });
+        dom.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      expect(press(other)).toBe(false);
+      expect(press({ ...mod, shiftKey: true })).toBe(false);
+      expect(press(mod)).toBe(true);
+    } finally {
+      delete (navigator as { platform?: string }).platform;
+      delete (navigator as { userAgentData?: unknown }).userAgentData;
+    }
+  });
+
   it('view-mode="preview" forces read-only', async () => {
     const el = await mount('km-editor', { attrs: { value: 'x', 'view-mode': 'preview' } });
     expect(getEditorEngine(el)!.isEditable()).toBe(false);
@@ -217,7 +247,7 @@ describe('<km-editor> view modes', () => {
     const el = await mount('km-editor', { attrs: { value: '# Edit' } });
     expect(root(el).classList.contains('we-edit')).toBe(true);
     expect(root(el).getAttribute('part')).toBe('container');
-    expect(el.shadowRoot!.querySelector('.km-editor')).toBeTruthy();
+    expect(el.shadowRoot!.querySelector('.we-mount')).toBeTruthy();
     expect(el.shadowRoot!.querySelector('.we-output')).toBeNull();
   });
 
