@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, pm, editor, markdown, caretAfter, expectUnchanged, getRecordedEvents } from './fixtures';
+import { test, expect, expectConsoleErrors, loadFixture, pm, editor, markdown, caretAfter, expectUnchanged, getRecordedEvents } from './fixtures';
 
 // Form convention (like web-multiselect): `name` → a light-DOM hidden input that
 // carries the live value in `contentFormat`; form reset → defaultValue; a disabled
@@ -60,7 +60,7 @@ test.describe('form', () => {
         expect(await editor(page).evaluate((el: any) => el.value)).toBe('# Initial edited');
     });
 
-    test('a throwing getValueFormatCallback blocks the submit (invalid, value-format-error); a working one recovers', async ({ page }) => {
+    test('a throwing getValueFormatCallback blocks the submit (invalid, value-format-error); a working one recovers', async ({ page, consoleErrors }) => {
         const probe = async () => ({ submits: await countEvents(page, 'submit'), invalids: await countEvents(page, 'invalid') });
         const requestSubmit = () => page.evaluate(() => (document.getElementById('form') as HTMLFormElement).requestSubmit());
         await editor(page).evaluate((el: any) => {
@@ -88,9 +88,11 @@ test.describe('form', () => {
         expect(await editor(page).evaluate((el: any) => el.checkValidity() && el.validationMessage === '')).toBe(true);
         await requestSubmit();
         expect(await probe()).toEqual({ submits: 1, invalids: 2 });
+        // The callback throws on purpose: the component logs it.
+        await expectConsoleErrors(consoleErrors, [/getValueFormatCallback threw/]);
     });
 
-    test('<form novalidate> submits an empty value while getValueFormatCallback throws', async ({ page }) => {
+    test('<form novalidate> submits an empty value while getValueFormatCallback throws', async ({ page, consoleErrors }) => {
         await page.evaluate(() => document.getElementById('form')!.setAttribute('novalidate', ''));
         await editor(page).evaluate((el: any) => {
             el.getValueFormatCallback = () => {
@@ -100,6 +102,8 @@ test.describe('form', () => {
         await expect.poll(() => body(page)).toEqual(['']);
         await page.evaluate(() => (document.getElementById('form') as HTMLFormElement).requestSubmit());
         expect(await countEvents(page, 'submit')).toBe(1);
+        // The callback throws on purpose: the component logs it.
+        await expectConsoleErrors(consoleErrors, [/getValueFormatCallback threw/]);
     });
 
     test('no value → empty document; labels placeholders.document shows while empty', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test, expect, loadFixture, pm, call, selectText, toolbarButton, expectUnchanged } from './fixtures';
+import { test, expect, expectConsoleErrors, loadFixture, pm, call, selectText, toolbarButton, expectUnchanged } from './fixtures';
 
 // Security: stored HTML is parsed into an inert document (an <img onerror> never runs — F2);
 // link hrefs are limited to http(s) / mailto / tel / relative / #fragment on every input path and
@@ -17,6 +17,12 @@ function linkDoc(href: string) {
 
 test.describe('security', () => {
     test.beforeEach(async ({ page }) => loadFixture(page, 'security'));
+    // The <img onerror> payloads (the fixture's stored value, and the -2 / -3 copies the first test sets)
+    // point at local missing files on purpose: the first test waits on their Resource Timing entries,
+    // which WebKit doesn't record for an unresolvable `.invalid` host (rulebook testing.md). Their 404s are provoked.
+    test.afterEach(async ({ consoleErrors }) => {
+        await expectConsoleErrors(consoleErrors, [/^HTTP 404: .*\/test\/x-missing(-\d)?\.png$/]);
+    });
 
     test('an <img onerror> in the value attribute / setValue(html) never runs', async ({ page }) => {
         await expect(pm(page).locator('img')).toHaveCount(1);

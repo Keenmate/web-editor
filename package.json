@@ -107,7 +107,7 @@
     "test:e2e:all": "playwright test"
   },
   "dependencies": {
-    "@keenmate/web-components-core": "^1.0.0-rc29",
+    "@keenmate/web-components-core": "^1.0.0",
     "markdown-it": "^14.1.0",
     "prismjs": "^1.29.0",
     "prosemirror-commands": "^1.5.2",
@@ -124,19 +124,22 @@
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",
     "@keenmate/base-css-variables": "^2.3.0",
-    "@keenmate/web-components-devkit": "^1.0.0-rc18",
-    "@playwright/test": "^1.60.0",
+    "@keenmate/web-components-devkit": "^1.0.0-rc21",
+    "@playwright/test": "^1.65.2",
     "custom-element-jet-brains-integration": "^1.7.0",
     "custom-element-vs-code-integration": "^1.5.0",
-    "happy-dom": "^20.14.6",
+    "happy-dom": "^21.0.4",
     "typescript": "^5.9.3",
-    "vite": "^7.3.7",
-    "vitest": "^3.2.4"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "esbuild@0.28.2": true
   },
   "publishConfig": {
     "access": "public"
+  },
+  "engines": {
+    "node": "^22.22.2 || >=24.15"
   }
 }

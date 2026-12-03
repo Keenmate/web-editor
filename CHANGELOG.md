@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.0.0-rc01] - 2026-11-22
 
+### Internal — core `^1.0.0` (npm) and devkit `^1.0.0-rc21` (2026-12-03)
+- `@keenmate/web-components-core` → `^1.0.0`, the first stable core, tested through a local link during the final audit.
+  devkit `^1.0.0-rc21` (with vitest 5, happy-dom 21, vite `^7.3.8`, `@playwright/test` `^1.65.0`, `engines.node`): e2e tests that provoke an error now name it (`expectConsoleErrors` / `expectPageErrors`)
+  instead of tolerating it; `kmwc sync` refreshed the generated Makefile and the CLAUDE.md devkit block.
+
 ### Fixed — shortcut keys follow the same OS as their labels (2026-12-01)
 - `Mod-` keybindings (`Mod-b`, `Mod-z`, a plugin's `Mod-k`, …) and the base keymap are resolved from core's OS answer
   (`getEnvironment().isApple`), the one that labels them (`Ctrl+B` / `⌘B`), instead of ProseMirror's own

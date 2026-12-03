@@ -166,7 +166,9 @@ describe('<km-editor> labels', () => {
 
   it('prompts go through labels (a core /dialog, not window.prompt)', async () => {
     const el = await mount('km-editor', { attrs: { value: 'x', labels: { 'headers.imageUrl': 'URL obrázku', 'buttons.cancel': 'Zrušit' } } });
-    const spy = vi.spyOn(window, 'prompt');
+    // happy-dom 21 has no window.prompt: stub it, so a call would still be seen.
+    const spy = vi.fn(() => null);
+    vi.stubGlobal('prompt', spy);
     const engine = getEditorEngine(el)!;
     const { view } = engine;
     engine.commands.get('insert-image')!.run(view.state, view.dispatch, view);
@@ -176,7 +178,7 @@ describe('<km-editor> labels', () => {
     expect(spy).not.toHaveBeenCalled();
     (panel!.querySelector('[data-value="cancel"]') as HTMLButtonElement).click();
     expect(document.querySelector('.km-dialog-layer')).toBeNull();
-    spy.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   it('page-wide labels (window.components.locale) sit between the instance labels and English; a change re-renders live', async () => {
