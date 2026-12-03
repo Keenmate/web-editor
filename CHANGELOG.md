@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.0.0-rc01] - 2026-11-22
 
+The first release — nothing has been published to npm before it. Everything below is the work to date; the
+BREAKING entries record changes made during development and only matter to code written against an unpublished
+build (a `file:` link or a git checkout).
+
 ### Internal — core `^1.0.0` (npm) and devkit `^1.0.0-rc21` (2026-12-03)
 - `@keenmate/web-components-core` → `^1.0.0`, the first stable core, tested through a local link during the final audit.
   devkit `^1.0.0-rc21` (with vitest 5, happy-dom 21, vite `^7.3.8`, `@playwright/test` `^1.65.0`, `engines.node`): e2e tests that provoke an error now name it (`expectConsoleErrors` / `expectPageErrors`)
@@ -37,10 +41,6 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Unit tests use core `/testing` (`mount`, `cleanup`, `resetPageState`, `captureConsole`, waits, event recorders)
   instead of the suite's own copies; a test that triggers a log captures and asserts it instead of leaking it to
   stderr. `happy-dom` devDependency `^20.14.6` (was `^15.11.7`).
-
-The first release — nothing has been published to npm before it. Everything below is the work to date; the
-BREAKING entries record changes made during development and only matter to code written against an unpublished
-build (a `file:` link or a git checkout).
 
 ### Fixed — labels reach the editing surface through core (core 1.0.0-rc29) (2026-11-30)
 - A `<label for>` / wrapping `<label>` click focuses the text and the label names it (`aria-label`) — now core's
