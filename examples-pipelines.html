@@ -24,8 +24,8 @@
   .pv-lane { background: var(--kmwc-console-bg); color: var(--kmwc-console-text-color); border: 1px solid var(--kmwc-border-color-strong); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
   .pv-lane-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
   .pv-lane-name { font-weight: 700; font-size: 14px; }
-  .pv-badge { font: 11px ui-monospace, monospace; color: var(--kmwc-console-muted-color); border: 1px solid var(--kmwc-console-muted-color); border-radius: 6px; padding: 2px 7px; }
-  .pv-lane-status { margin-left: auto; font: 12px ui-monospace, monospace; color: var(--kmwc-console-muted-color); }
+  .pv-badge { font-size: 11px; font-family: var(--kmwc-mono-font-family); color: var(--kmwc-console-muted-color); border: 1px solid var(--kmwc-console-muted-color); border-radius: 6px; padding: 2px 7px; }
+  .pv-lane-status { margin-left: auto; font-size: 12px; font-family: var(--kmwc-mono-font-family); color: var(--kmwc-console-muted-color); }
   .pv-lane-status[data-phase="ready"] { color: var(--kmwc-console-ok-color); }
   .pv-lane-status[data-phase="pending"] { color: var(--kmwc-console-warn-color); }
   .pv-lane-status[data-phase="halted"] { color: var(--kmwc-console-warn-color); }
@@ -35,7 +35,7 @@
   .pv-arrow { color: var(--kmwc-console-muted-color); }
   .pv-stage {
     padding: 6px 11px; border-radius: 9px; border: 1px solid var(--kmwc-console-muted-color); background: transparent;
-    color: var(--kmwc-console-muted-color); font: 12px ui-monospace, monospace; min-width: 64px; text-align: center;
+    color: var(--kmwc-console-muted-color); font-size: 12px; font-family: var(--kmwc-mono-font-family); min-width: 64px; text-align: center;
     transition: background .2s, color .2s, border-color .2s;
   }
   .pv-stage.pv-running { background: var(--kmwc-success-color); color: var(--kmwc-text-color-on-accent); border-color: var(--kmwc-success-color); animation: pv-pulse 1s ease-in-out infinite; }
@@ -46,7 +46,7 @@
   .pv-stage.pv-aborted { text-decoration: line-through; opacity: .6; }
 
   .pv-extra { margin: 12px 0 0; background: transparent; border: 1px solid var(--kmwc-console-muted-color); border-radius: 8px;
-    padding: 10px; font: 11px/1.45 ui-monospace, monospace; color: var(--kmwc-console-text-color); white-space: pre-wrap; word-break: break-word; }
+    padding: 10px; font-size: 11px; line-height: 1.45; font-family: var(--kmwc-mono-font-family); color: var(--kmwc-console-text-color); white-space: pre-wrap; word-break: break-word; }
 
   @keyframes pv-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
   @keyframes pv-fade {
@@ -70,30 +70,30 @@
      Only the phase-grouped order lane + the throw-case boxes are bespoke;
      everything else uses the shared vocabulary (.example-section /
      .controls / .reference-table / .log-panel / .grid-2). */
-  .ph-sub { color: var(--kmwc-text-color-3); font: 0.8rem ui-monospace, monospace; margin: 0 0 0.6rem; }
+  .ph-sub { color: var(--kmwc-text-color-3); font-size: 0.8rem; font-family: var(--kmwc-mono-font-family); margin: 0 0 0.6rem; }
   .ph-asm { margin-top: 0.5rem; }
   .ph-lane { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; background: var(--kmwc-header-bg); border: 1px solid var(--kmwc-border-color); border-radius: 8px; padding: 12px; }
   .ph-group { display: flex; flex-direction: column; gap: 6px; }
-  .ph-phase { font: 10px ui-monospace, monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--kmwc-text-color-4); }
+  .ph-phase { font-size: 10px; font-family: var(--kmwc-mono-font-family); text-transform: uppercase; letter-spacing: .06em; color: var(--kmwc-text-color-4); }
   .ph-chips { display: flex; flex-direction: column; gap: 5px; min-width: 76px; }
-  .ph-chip { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--kmwc-accent-border-color); background: var(--kmwc-accent-light-bg); color: var(--kmwc-accent-color); font: 12px ui-monospace, monospace; text-align: center; }
-  .ph-empty { color: var(--kmwc-text-color-4); font: 12px ui-monospace, monospace; text-align: center; padding: 5px 0; }
+  .ph-chip { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--kmwc-accent-border-color); background: var(--kmwc-accent-light-bg); color: var(--kmwc-accent-color); font-size: 12px; font-family: var(--kmwc-mono-font-family); text-align: center; }
+  .ph-empty { color: var(--kmwc-text-color-4); font-size: 12px; font-family: var(--kmwc-mono-font-family); text-align: center; padding: 5px 0; }
   .ph-arrow { align-self: center; color: var(--kmwc-text-color-4); font-size: 18px; padding-top: 14px; }
   .ph-cfg { margin-top: 0.75rem; }
   .ph-log { margin-top: 0.75rem; white-space: pre-wrap; }
   .ph-errrow { margin-bottom: 1rem; }
-  .ph-err { margin: 0.4rem 0 0; border: 1px solid var(--kmwc-danger-color); border-radius: 6px; padding: 0.6rem 0.75rem; font: 0.75rem/1.5 ui-monospace, monospace; color: var(--kmwc-danger-color); white-space: pre-wrap; }
+  .ph-err { margin: 0.4rem 0 0; border: 1px solid var(--kmwc-danger-color); border-radius: 6px; padding: 0.6rem 0.75rem; font-size: 0.75rem; line-height: 1.5; font-family: var(--kmwc-mono-font-family); color: var(--kmwc-danger-color); white-space: pre-wrap; }
 
   /* ── Image use cases ───────────────────────────────────────────────────
      Only the run output (final image + gallery) and the modal host. */
   .im-log { margin-top: 0.75rem; white-space: pre-wrap; }
   .im-result-area { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
   .im-final { max-width: min(280px, 100%); border-radius: 10px; border: 1px solid var(--kmwc-border-color); }
-  .im-cap { font: 11px ui-monospace, monospace; color: var(--kmwc-text-color-3); align-self: center; }
+  .im-cap { font-size: 11px; font-family: var(--kmwc-mono-font-family); color: var(--kmwc-text-color-3); align-self: center; }
   .im-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; width: 100%; }
   .im-gal figure { margin: 0; background: var(--kmwc-header-bg); border: 1px solid var(--kmwc-border-color); border-radius: 10px; padding: 8px; }
   .im-gal img { width: 100%; border-radius: 6px; display: block; }
-  .im-gal figcaption { font: 11px ui-monospace, monospace; color: var(--kmwc-text-color-3); margin-top: 6px; text-align: center; }
+  .im-gal figcaption { font-size: 11px; font-family: var(--kmwc-mono-font-family); color: var(--kmwc-text-color-3); margin-top: 6px; text-align: center; }
   .im-modal { position: fixed; inset: 0; background: var(--kmwc-overlay-bg); display: grid; place-items: center; z-index: 9999; }
   .im-modal-card { background: var(--kmwc-elevated-bg); color: var(--kmwc-text-color-1); min-width: min(360px, 90vw); max-width: 520px; padding: 1.75rem; border-radius: 12px; box-shadow: 0 12px 48px var(--kmwc-shadow-color); }
   .im-modal-title { font-weight: 700; font-size: 1.25rem; margin-bottom: 10px; color: var(--kmwc-text-color-1); }
