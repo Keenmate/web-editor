@@ -10,6 +10,13 @@ The first release — nothing has been published to npm before it. Everything be
 BREAKING entries record changes made during development and only matter to code written against an unpublished
 build (a `file:` link or a git checkout).
 
+### Internal — core `^1.1.0`, the `labels` row on core `isLabels` (WIP, 2026-12-07)
+- `@keenmate/web-components-core` → `^1.1.0`.
+- The `labels` input validates with core `isLabels` (`/locale`) instead of the editor's own copy. Same rule for a
+  string map (a non-string value is still refused: warn, keep the previous labels); in addition a non-plain object is
+  refused and an `undefined` value (= that key not set) is accepted. WIP: the `undefined` rule needs core `^1.1.1` —
+  the dependency bump follows once it is on npm.
+
 ### Internal — core `^1.0.0` (npm) and devkit `^1.0.0-rc21` (2026-12-03)
 - `@keenmate/web-components-core` → `^1.0.0`, the first stable core, tested through a local link during the final audit.
   devkit `^1.0.0-rc21` (with vitest 5, happy-dom 21, vite `^7.3.8`, `@playwright/test` `^1.65.0`, `engines.node`): e2e tests that provoke an error now name it (`expectConsoleErrors` / `expectPageErrors`)
