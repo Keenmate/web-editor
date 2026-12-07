@@ -72,6 +72,35 @@ test('examples-basic.html: the switches set the attributes (kit wiring), BU02 re
   expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
 });
 
+test('examples-plugins.html: plugin sets from the shown scripts, the crop flow, lock-change in the log', async ({ page, pageErrors, consoleMessages }) => {
+  await page.goto('/examples-plugins.html');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  const toolbarGroup = (id: string, group: string) => page.locator(`#${id}`).locator(`.we-toolbar-zone .we-group[data-group="${group}"]`);
+
+  // PP02 — the trim plugin drops the list group and adds its status item.
+  await expect(toolbarGroup('ep02', 'list')).toHaveCount(1);
+  await page.locator('#ep02-trim').check();
+  await expect(toolbarGroup('ep02', 'list')).toHaveCount(0);
+  await expect(page.locator('#ep02')).toContainText('trim plugin active');
+
+  // PP01 — a cancelled pick: the host's modal, the lock on and off in the log.
+  await page.locator('#ep01-insert').click();
+  await page.locator('.pick-modal').getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('#ep01-log')).toContainText('"isLocked": false');
+  await expect(page.locator('#ep01-log')).toContainText('"isLocked": true');
+
+  // PP03 — pick a swatch, crop it square: the cropped data URL lands in the document.
+  await page.locator('#ep03-insert').click();
+  await page.locator('.pick-modal img[alt="Ocean"]').click();
+  await page.locator('.pick-modal select').selectOption('1:1');
+  await page.locator('.pick-modal').getByRole('button', { name: 'Apply crop' }).click();
+  await expect(page.locator('.pick-modal')).toHaveCount(0);
+  await expect.poll(() => page.locator('#ep03').evaluate((element: any) => element.getMarkdown())).toContain('](data:image/png;base64,');
+  await expect(page.locator('#ep03-log')).toContainText('"isLocked": false');
+  expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
+});
+
 test.describe('Builder (examples-builder.html)', () => {
   /**
    * The builder is the devkit's (attachBuilder, its own suite); these lock what this page gives it:

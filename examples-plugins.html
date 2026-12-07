@@ -2,8 +2,8 @@
 <meta name="kmwc:subtitle" content="Compose a custom plugin set on the element, layer toolbar groups by id, and drive the command-triggered cloud-image pipeline — then splice a stage into it from a second plugin without touching the first.">
 
 <style>
-    /* The cloud-picker modal the example's InteractionHost renders — part of
-       the example code (there is no shared modal). Layout only; buttons/inline
+    /* The cloud-picker modal the example's InteractionHost renders
+       (examples-data/cloud-image-hosts.js — there is no shared modal). Layout only; buttons/inline
        code inherit the shared styles. */
     .pick-modal { position: fixed; inset: 0; background: var(--kmwc-overlay-bg); display: grid; place-items: center; z-index: 9999; }
     .pick-card { background: var(--kmwc-elevated-bg); color: var(--kmwc-text-color-1); border-radius: 12px; padding: 1.25rem; max-width: 460px; box-shadow: 0 12px 48px var(--kmwc-shadow-color); }
@@ -15,7 +15,6 @@
 
     /* PP03 crop dialog — a preview + aspect picker. Layout only; buttons use
        the shared vocabulary. */
-    .pick-grid img.sel { border-color: var(--kmwc-accent-color); }
     .crop-prev { max-width: 100%; max-height: 220px; border-radius: 8px; display: block; margin-bottom: .75rem; }
     .crop-row { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; font-size: 13px; }
 </style>
@@ -30,23 +29,59 @@
         <code>image:browser:pick</code> (pick → upload → insert), fired by the toolbar ☁
         button or the one below. It opens a host-provided picker (an interactive stage via
         the injected <code>InteractionHost</code>), awaits a fake upload, then inserts — the
-        editor is locked for the whole run. Toggle <b>base64</b> to drop in
-        <code>imageBase64Plugin</code>, which splices a <code>to-base64</code> stage
+        editor is locked for the whole run (the log shows each <code>lock-change</code>). Toggle
+        <b>base64</b> to drop in <code>imageBase64Plugin</code>, which splices a <code>to-base64</code> stage
         <i>before</i> <code>insert</code> — the browser plugin is never touched.
     </p>
 
-    <div class="controls">
-        <label><input type="checkbox" id="ep01-base64"> inline images as <code>base64</code> (adds the <code>to-base64</code> stage)</label>
-        <button type="button" id="ep01-insert">Insert cloud image</button>
-    </div>
-
-    <div class="demo-area">
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Plugin set</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                </div>
+            </div>
+            <div class="control-row">
+                <fieldset class="control-group">
+                    <legend>Image plugins</legend>
+                    <label><input type="checkbox" id="ep01-base64"> inline images as <code>base64</code> (adds the <code>to-base64</code> stage)</label>
+                </fieldset>
+            </div>
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="ep01-log">Clear log</button>
+                </div>
+            </div>
+        </div>
+        <div class="controls">
+            <button type="button" id="ep01-insert">Insert cloud image</button>
+        </div>
         <km-editor id="ep01" view-mode="edit" content-format="markdown" toolbar="top" value="# Cloud image
 
 Click the ☁ button in the toolbar (or **Insert cloud image**). The editor locks
 (becomes read-only) while the pipeline runs — pick → upload → insert."></km-editor>
-    </div>
-    <p class="muted">Pipeline <code>image:browser:pick</code> — <span id="ep01-lock">idle</span></p>
+        <div class="log-panel" id="ep01-log" data-empty="Pipeline image:browser:pick — idle" data-kmwc-event-log="ep01: lock-change"></div>
+        <script type="module" data-kmwc-show>
+            import { defaultPlugins, imageBrowserPlugin, imageBase64Plugin } from '/src/index.ts';   // '@keenmate/web-editor' in your app
+            import { remotePickerHost, uploadWithDelay } from './examples-data/cloud-image-hosts.js';
+
+            const editor = document.getElementById('ep01');
+            const base64 = document.getElementById('ep01-base64');
+
+            // Element inputs / events survive the engine rebuild a `plugins` change does.
+            editor.interactionHost = remotePickerHost;
+            const applyPlugins = () => {
+                const plugins = [...defaultPlugins(), imageBrowserPlugin({ upload: uploadWithDelay })];
+                if (base64.checked) plugins.push(imageBase64Plugin);
+                editor.plugins = plugins;   // rebuilds the engine, preserves content
+            };
+            base64.addEventListener('change', applyPlugins);
+            applyPlugins();
+
+            document.getElementById('ep01-insert').addEventListener('click', () => editor.controller.runCommand('image:browser:pick'));
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -62,16 +97,31 @@ Click the ☁ button in the toolbar (or **Insert cloud image**). The editor lock
         rebuilds on the new plugin set and preserves the live content.
     </p>
 
-    <div class="controls">
-        <label><input type="checkbox" id="ep02-trim"> apply <code>trim</code> plugin (remove <code>list</code> group + add a status item)</label>
-    </div>
-
-    <div class="demo-area">
+    <kmwc-demo>
+        <div class="controls">
+            <label><input type="checkbox" id="ep02-trim"> apply <code>trim</code> plugin (remove <code>list</code> group + add a status item)</label>
+        </div>
         <km-editor id="ep02" view-mode="edit" content-format="markdown" toolbar="top" statusbar="bottom" value="## Id layering
 
 Toggle the switch — the bullet/ordered **list** group disappears from the toolbar
 and a custom status item appears, without rebuilding the document."></km-editor>
-    </div>
+        <script type="module" data-kmwc-show>
+            import { defaultPlugins, definePlugin } from '/src/index.ts';   // '@keenmate/web-editor' in your app
+
+            const editor = document.getElementById('ep02');
+            const trim = document.getElementById('ep02-trim');
+
+            // Inline plugin: remove the list group + add a custom status item (id layering).
+            const trimPlugin = definePlugin({
+                name: 'trim',
+                removeToolbarGroups: ['list'],
+                statusItems: [{ id: 'demo', align: 'end', render: () => '✎ trim plugin active' }],
+            });
+            const applyPlugins = () => { editor.plugins = trim.checked ? [...defaultPlugins(), trimPlugin] : defaultPlugins(); };
+            trim.addEventListener('change', applyPlugins);
+            applyPlugins();
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -84,244 +134,69 @@ and a custom status item appears, without rebuilding the document."></km-editor>
         interactive <code>crop</code> stage <i>after</i> <code>upload</code> (and before
         <code>insert</code>) into <code>image:browser:pick</code> — the browser plugin is
         never touched. Pick a cloud image, crop it in the dialog, and the <b>cropped</b>
-        image is inserted. The editor is locked for the whole run.
+        image is inserted (as a data URL). The editor is locked for the whole run.
     </p>
 
-    <div class="controls">
-        <button type="button" id="ep03-insert">Pick &amp; crop a cloud image</button>
-        <span class="muted">pipeline <code>image:browser:pick</code> — pick → upload → <b>crop</b> → insert</span>
-    </div>
-
-    <div class="demo-area">
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="ep03-log">Clear log</button>
+                </div>
+            </div>
+        </div>
+        <div class="controls">
+            <button type="button" id="ep03-insert">Pick &amp; crop a cloud image</button>
+            <span class="muted">pipeline <code>image:browser:pick</code> — pick → upload → <b>crop</b> → insert</span>
+        </div>
         <km-editor id="ep03" view-mode="edit" content-format="markdown" toolbar="top" value="# Crop then insert
 
 Click **Pick & crop a cloud image** (or the ☁ toolbar button), choose an image,
 pick an aspect ratio, and apply — the cropped result lands here."></km-editor>
-    </div>
-    <p class="muted">The cropped image inserts as a data URL — <span id="ep03-lock">idle</span></p>
+        <div class="log-panel" id="ep03-log" data-empty="Pipeline image:browser:pick — idle" data-kmwc-event-log="ep03: lock-change"></div>
+        <script type="module" data-kmwc-show>
+            import { defaultPlugins, definePlugin, imageBrowserPlugin } from '/src/index.ts';   // '@keenmate/web-editor' in your app
+            import { cropHost } from './examples-data/cloud-image-hosts.js';
+
+            // A late plugin that splices an interactive `crop` stage AFTER `upload` (so before `insert`)
+            // into image:browser:pick — the browser plugin is never imported or modified. This is the
+            // universal extension bus.
+            const cropPlugin = definePlugin({
+                name: 'image-crop',
+                stages: {
+                    'image:browser:pick': [{
+                        after: 'upload',
+                        stage: {
+                            id: 'crop',
+                            isInteractive: true,
+                            run: async (context, runtime) => {
+                                const result = await runtime.ui.request({
+                                    kind: 'crop-editor',
+                                    title: 'Crop image',
+                                    payload: { src: context.extra.src },
+                                    signal: runtime.signal,
+                                });
+                                if (result.isCancelled || !result.value) return { action: 'halt', reason: 'crop cancelled' };
+                                return { action: 'resolve', patch: { src: result.value.src } };
+                            },
+                        },
+                    }],
+                },
+            });
+
+            const editor = document.getElementById('ep03');
+            // The browser plugin (default upload = the picked url as-is) + the crop plugin; the host
+            // renders the picker and the crop dialog.
+            editor.plugins = [...defaultPlugins(), imageBrowserPlugin(), cropPlugin];
+            editor.interactionHost = cropHost;
+            document.getElementById('ep03-insert').addEventListener('click', () => editor.controller.runCommand('image:browser:pick'));
+        </script>
+    </kmwc-demo>
 </div>
 
-<!-- Page wiring: build custom plugin sets + the injected picker host. -->
 <script type="module">
-    import { defaultPlugins, definePlugin, imageBrowserPlugin, imageBase64Plugin } from '/src/index.ts';
     import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
-    const CLOUD_IMAGES = [
-        { url: 'https://picsum.photos/id/1025/480/320', name: 'pup' },
-        { url: 'https://picsum.photos/id/1039/480/320', name: 'falls' },
-        { url: 'https://picsum.photos/id/1062/480/320', name: 'shore' },
-    ];
-
-    // A host-injected modal: a thumbnail picker for the `cloud-picker` request,
-    // honouring the abort signal (a superseded run closes it).
-    const pickerHost = {
-        request(req) {
-            const { signal } = req;
-            return new Promise((resolve) => {
-                const overlay = document.createElement('div');
-                overlay.className = 'pick-modal';
-                overlay.innerHTML =
-                    '<div class="pick-card"><div class="pick-title">' + req.title + '</div>' +
-                    '<div class="pick-grid">' +
-                    CLOUD_IMAGES.map((img, i) => '<img data-i="' + i + '" src="' + img.url + '" alt="' + img.name + '">').join('') +
-                    '</div><div class="pick-actions"><button data-cancel>Cancel</button></div></div>';
-                const close = () => { signal.removeEventListener('abort', onAbort); overlay.remove(); };
-                const onAbort = () => { close(); resolve({ isCancelled: true }); };
-                signal.addEventListener('abort', onAbort);
-                overlay.querySelectorAll('[data-i]').forEach((el) =>
-                    el.addEventListener('click', () => { close(); resolve({ isCancelled: false, value: CLOUD_IMAGES[+el.dataset.i] }); }));
-                overlay.querySelector('[data-cancel]').addEventListener('click', () => { close(); resolve({ isCancelled: true }); });
-                document.body.appendChild(overlay);
-            });
-        },
-    };
-
-    // Fake upload: wait a beat (so the lock is visible), then return the url.
-    const fakeUpload = ({ asset }) => new Promise((r) => setTimeout(() => r(asset.url), 700));
-
-    // ── PP03 crop flow ───────────────────────────────────────────────────
-    // A CORS-safe local "cloud catalog": generated swatches as data URLs, so
-    // the crop stage can draw them to a canvas and read the pixels back
-    // (a remote cross-origin image would taint the canvas).
-    function swatch(name, color, w, h) {
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        const g = c.getContext('2d');
-        g.fillStyle = color; g.fillRect(0, 0, w, h);
-        const u = Math.min(w, h);
-        g.fillStyle = 'rgba(255,255,255,.95)';
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = `bold ${Math.round(u / 6)}px system-ui, sans-serif`;
-        g.fillText(name, w / 2, h / 2 - u / 14);
-        g.font = `${Math.round(u / 12)}px ui-monospace, monospace`;
-        g.fillText(`${w}×${h}`, w / 2, h / 2 + u / 9);
-        return { url: c.toDataURL('image/png'), name, w, h };
-    }
-    const CROP_CATALOG = [
-        swatch('Sunset', '#f59e0b', 640, 400),
-        swatch('Forest', '#16a34a', 400, 600),
-        swatch('Ocean', '#0ea5e9', 800, 450),
-        swatch('Berry', '#db2777', 500, 500),
-    ];
-
-    // Crop a data-URL image to `aspect` ('free' | 'W:H'), centered → new data URL.
-    function cropToAspect(src, aspect) {
-        return new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => {
-                let cw = img.width, ch = img.height;
-                if (aspect !== 'free') {
-                    const [aw, ah] = aspect.split(':').map(Number);
-                    const target = aw / ah;
-                    if (cw / ch > target) cw = Math.round(ch * target);
-                    else ch = Math.round(cw / target);
-                }
-                const sx = Math.round((img.width - cw) / 2);
-                const sy = Math.round((img.height - ch) / 2);
-                const c = document.createElement('canvas');
-                c.width = cw; c.height = ch;
-                c.getContext('2d').drawImage(img, sx, sy, cw, ch, 0, 0, cw, ch);
-                resolve({ src: c.toDataURL('image/png'), w: cw, h: ch });
-            };
-            img.src = src;
-        });
-    }
-
-    // A late plugin that splices an interactive `crop` stage AFTER `upload`
-    // (so before `insert`) into image:browser:pick — the browser plugin is
-    // never imported or modified. This is the universal extension bus.
-    const cropPlugin = definePlugin({
-        name: 'image-crop',
-        stages: {
-            'image:browser:pick': [
-                {
-                    after: 'upload',
-                    stage: {
-                        id: 'crop',
-                        isInteractive: true,
-                        run: async (c, rt) => {
-                            const res = await rt.ui.request({
-                                kind: 'crop-editor',
-                                title: 'Crop image',
-                                payload: { src: c.extra.src },
-                                signal: rt.signal,
-                            });
-                            if (res.isCancelled || !res.value) return { action: 'halt', reason: 'crop cancelled' };
-                            return { action: 'resolve', patch: { src: res.value.src } };
-                        },
-                    },
-                },
-            ],
-        },
-    });
-
-    // Host for PP03: a swatch picker + a crop editor (preview + aspect picker).
-    const cropHost = {
-        request(req) {
-            const { signal } = req;
-            if (req.kind === 'cloud-picker') {
-                return new Promise((resolve) => {
-                    const overlay = document.createElement('div');
-                    overlay.className = 'pick-modal';
-                    overlay.innerHTML =
-                        '<div class="pick-card"><div class="pick-title">' + req.title + '</div>' +
-                        '<div class="pick-grid">' +
-                        CROP_CATALOG.map((img, i) => '<img data-i="' + i + '" src="' + img.url + '" alt="' + img.name + '" title="' + img.name + ' · ' + img.w + '×' + img.h + '">').join('') +
-                        '</div><div class="pick-actions"><button class="btn-outline" data-cancel>Cancel</button></div></div>';
-                    const close = () => { signal.removeEventListener('abort', onAbort); overlay.remove(); };
-                    const onAbort = () => { close(); resolve({ isCancelled: true }); };
-                    signal.addEventListener('abort', onAbort);
-                    overlay.querySelectorAll('[data-i]').forEach((el) =>
-                        el.addEventListener('click', () => { close(); resolve({ isCancelled: false, value: CROP_CATALOG[+el.dataset.i] }); }));
-                    overlay.querySelector('[data-cancel]').addEventListener('click', () => { close(); resolve({ isCancelled: true }); });
-                    document.body.appendChild(overlay);
-                });
-            }
-
-            if (req.kind === 'crop-editor') {
-                return new Promise((resolve) => {
-                    const src = req.payload.src;
-                    const overlay = document.createElement('div');
-                    overlay.className = 'pick-modal';
-                    overlay.innerHTML =
-                        '<div class="pick-card"><div class="pick-title">' + req.title + '</div>' +
-                        '<img class="crop-prev" src="' + src + '" alt="preview">' +
-                        '<div class="crop-row">aspect: <select data-role=aspect>' +
-                        ['free', '1:1', '3:4', '16:9'].map((o) => '<option value="' + o + '">' + o + '</option>').join('') +
-                        '</select></div>' +
-                        '<div class="pick-actions"><button class="btn-outline" data-cancel>Cancel</button><button data-role=apply>Apply crop</button></div></div>';
-                    const close = () => { signal.removeEventListener('abort', onAbort); overlay.remove(); };
-                    const onAbort = () => { close(); resolve({ isCancelled: true }); };
-                    signal.addEventListener('abort', onAbort);
-                    overlay.querySelector('[data-cancel]').addEventListener('click', () => { close(); resolve({ isCancelled: true }); });
-                    overlay.querySelector('[data-role=apply]').addEventListener('click', async () => {
-                        const aspect = overlay.querySelector('[data-role=aspect]').value;
-                        const out = await cropToAspect(src, aspect);
-                        close();
-                        resolve({ isCancelled: false, value: out });
-                    });
-                    document.body.appendChild(overlay);
-                });
-            }
-
-            return Promise.resolve({ isCancelled: true });
-        },
-    };
-
-    function wireEp01() {
-        const el = document.getElementById('ep01');
-        const lockStatus = document.getElementById('ep01-lock');
-        const base64 = document.getElementById('ep01-base64');
-
-        // Element inputs / events survive the engine rebuild a `plugins` change does.
-        el.interactionHost = pickerHost;
-        el.onLockChange = ({ isLocked }) => {
-            lockStatus.textContent = isLocked ? '⏳ editor locked — pipeline running' : 'idle';
-        };
-        const apply = () => {
-            const set = [...defaultPlugins(), imageBrowserPlugin({ upload: fakeUpload })];
-            if (base64.checked) set.push(imageBase64Plugin);
-            el.plugins = set;               // rebuilds the engine, preserves content
-        };
-
-        base64.addEventListener('change', apply);
-        document.getElementById('ep01-insert').addEventListener('click', () => el.controller.runCommand('image:browser:pick'));
-        apply();
-    }
-
-    function wireEp02() {
-        const el = document.getElementById('ep02');
-        const trim = document.getElementById('ep02-trim');
-        // Inline plugin: remove the list group + add a custom status item (id-layering).
-        const trimPlugin = definePlugin({
-            name: 'trim',
-            removeToolbarGroups: ['list'],
-            statusItems: [{ id: 'demo', align: 'end', render: () => '✎ trim plugin active' }],
-        });
-        const apply = () => { el.plugins = trim.checked ? [...defaultPlugins(), trimPlugin] : defaultPlugins(); };
-        trim.addEventListener('change', apply);
-        apply();
-    }
-
-    function wireEp03() {
-        const el = document.getElementById('ep03');
-        const lockStatus = document.getElementById('ep03-lock');
-        // Browser plugin (default upload = use the picked url as-is) + the
-        // crop plugin that splices its interactive stage in.
-        el.plugins = [...defaultPlugins(), imageBrowserPlugin(), cropPlugin];
-        el.interactionHost = cropHost;
-        el.onLockChange = ({ isLocked }) => {
-            lockStatus.textContent = isLocked ? '⏳ editor locked — pipeline running' : 'idle';
-        };
-        document.getElementById('ep03-insert').addEventListener('click', () => el.controller.runCommand('image:browser:pick'));
-    }
-
-    function start() {
-        wireEp01();
-        wireEp02();
-        wireEp03();
-        attachControlsPersistence('plugins');
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-    else start();
+    // Last, so its replayed input / change events reach the demos' own listeners.
+    attachControlsPersistence('plugins');
 </script>
