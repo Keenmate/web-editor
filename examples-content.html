@@ -1,11 +1,11 @@
 <meta name="kmwc:title" content="Rich Content">
-<meta name="kmwc:subtitle" content="The first-party content plugins on a small live <code>&lt;km-editor&gt;</code> — links, images, tables, and code with syntax highlighting. Each card shows the feature landing in the document, with its live serialization beside it so you can see exactly what the editor produced.">
+<meta name="kmwc:subtitle" content="The first-party content plugins on a small live <code>&lt;km-editor&gt;</code> — links, images, tables, and code with syntax highlighting. Each card shows the feature landing in the document, with its live serialization below it so you can see exactly what the editor produced.">
 
 <style>
     /* Small, focused editors: each card is one feature, so the editor stays
        compact and the effect is easy to see. Layout only — the editor ships
        its own (shadow-DOM) styling. */
-    .demo-area km-editor { min-height: 150px; }
+    .card km-editor { min-height: 150px; }
     /* Form controls are styled by the kit; only the URL field grows. */
     .controls input[type="url"] { flex: 1 1 220px; min-width: 160px; }
 </style>
@@ -15,9 +15,9 @@
 <div class="card">
     <div class="controls">
         <span><b>Output lens</b> — read the same document in any format:</span>
-        <label><input type="radio" name="rc-lens" value="markdown" checked> Markdown</label>
-        <label><input type="radio" name="rc-lens" value="html"> HTML</label>
-        <label><input type="radio" name="rc-lens" value="json"> JSON</label>
+        <label><input type="radio" name="rc-lens" id="rc-lens-markdown" value="markdown" checked> Markdown</label>
+        <label><input type="radio" name="rc-lens" id="rc-lens-html" value="html"> HTML</label>
+        <label><input type="radio" name="rc-lens" id="rc-lens-json" value="json"> JSON</label>
     </div>
     <p class="muted">
         <code>content-format</code> is just a lens on one ProseMirror document. <b>HTML</b> and
@@ -36,25 +36,36 @@
         The <code>link</code> plugin adds a <code>link</code> mark, the
         <code>insert-link</code> command (bound to <kbd>Mod-K</kbd>), and the 🔗 toolbar
         button. Select some text, then apply a link — the Markdown
-        <code>[text](url)</code> appears on the right.
+        <code>[text](url)</code> appears below.
     </p>
-    <div class="controls">
-        <input type="url" id="rc01-url" value="https://keenmate.com" aria-label="Link URL" />
-        <button type="button" id="rc01-apply">Apply link to selection</button>
-        <span class="muted">or select text and press <kbd>Mod-K</kbd> / click 🔗</span>
-    </div>
-    <div class="grid-2">
-        <div class="demo-area">
-            <km-editor id="rc01" view-mode="edit" content-format="markdown" toolbar="top" data-out="rc01-out" value="# Links
+    <kmwc-demo>
+        <div class="controls">
+            <input type="url" id="rc01-url" value="https://keenmate.com" aria-label="Link URL" />
+            <button type="button" id="rc01-apply">Apply link to selection</button>
+            <span class="muted">or select text and press <kbd>Mod-K</kbd> / click 🔗</span>
+        </div>
+        <km-editor id="rc01" view-mode="edit" content-format="markdown" toolbar="top" data-out="rc01-out" value="# Links
 
 Select the words **Keenmate website** and apply a link, or select any other
 text and use the toolbar 🔗 button."></km-editor>
-        </div>
         <div class="output">
             <div class="output-label">Live Markdown</div>
             <pre id="rc01-out"></pre>
         </div>
-    </div>
+        <script type="module" data-kmwc-show>
+            // Apply a link mark to the current selection — a ProseMirror command through the controller.
+            const editor = document.getElementById('rc01');
+            document.getElementById('rc01-apply').addEventListener('click', () => {
+                editor.controller.runCommand((state, dispatch) => {
+                    const { from, to, empty } = state.selection;
+                    if (empty) { alert('Select some text first.'); return false; }
+                    const href = document.getElementById('rc01-url').value || '#';
+                    dispatch(state.tr.addMark(from, to, state.schema.marks.link.create({ href, title: null })));
+                    return true;
+                });
+            });
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -67,22 +78,33 @@ text and use the toolbar 🔗 button."></km-editor>
         button). Drop a URL in and insert it at the cursor — it serializes to Markdown as
         <code>![alt](src)</code>.
     </p>
-    <div class="controls">
-        <input type="url" id="rc02-url" value="https://picsum.photos/id/1025/320/200" aria-label="Image URL" />
-        <button type="button" id="rc02-insert">Insert image at cursor</button>
-    </div>
-    <div class="grid-2">
-        <div class="demo-area">
-            <km-editor id="rc02" view-mode="edit" content-format="markdown" toolbar="top" data-out="rc02-out" value="# Images
+    <kmwc-demo>
+        <div class="controls">
+            <input type="url" id="rc02-url" value="https://picsum.photos/id/1025/320/200" aria-label="Image URL" />
+            <button type="button" id="rc02-insert">Insert image at cursor</button>
+        </div>
+        <km-editor id="rc02" view-mode="edit" content-format="markdown" toolbar="top" data-out="rc02-out" value="# Images
 
 Put your cursor on an empty line, then insert an image. The toolbar 🖼 button
 prompts for a URL; the button above inserts one directly."></km-editor>
-        </div>
         <div class="output">
             <div class="output-label">Live Markdown</div>
             <pre id="rc02-out"></pre>
         </div>
-    </div>
+        <script type="module" data-kmwc-show>
+            // Insert an image node at the cursor.
+            const editor = document.getElementById('rc02');
+            document.getElementById('rc02-insert').addEventListener('click', () => {
+                const src = document.getElementById('rc02-url').value;
+                if (!src) return;
+                editor.controller.runCommand((state, dispatch) => {
+                    const node = state.schema.nodes.image.create({ src, alt: '', title: '' });
+                    dispatch(state.tr.replaceSelectionWith(node).scrollIntoView());
+                    return true;
+                });
+            });
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -96,22 +118,25 @@ prompts for a URL; the button above inserts one directly."></km-editor>
         fallback</b> and does <b>not</b> parse back into nodes on Markdown import — watch the
         live output switch to an HTML <code>&lt;table&gt;</code> block.
     </p>
-    <div class="controls">
-        <button type="button" id="rc03-insert">Insert table</button>
-        <span class="muted">right-click a cell for row / column / header commands</span>
-    </div>
-    <div class="grid-2">
-        <div class="demo-area">
-            <km-editor id="rc03" view-mode="edit" content-format="markdown" toolbar="top" data-out="rc03-out" value="# Tables
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" id="rc03-insert">Insert table</button>
+            <span class="muted">right-click a cell for row / column / header commands</span>
+        </div>
+        <km-editor id="rc03" view-mode="edit" content-format="markdown" toolbar="top" data-out="rc03-out" value="# Tables
 
 Click **Insert table**, then type into the cells. Right-click for row and
 column operations."></km-editor>
-        </div>
         <div class="output">
             <div class="output-label">Live Markdown (raw-HTML fallback)</div>
             <pre id="rc03-out"></pre>
         </div>
-    </div>
+        <script type="module" data-kmwc-show>
+            // A registered command by name — the shipped insert-table pipeline.
+            const editor = document.getElementById('rc03');
+            document.getElementById('rc03-insert').addEventListener('click', () => editor.controller.runCommand('insert-table'));
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -124,122 +149,74 @@ column operations."></km-editor>
         language attribute and live Prism highlighting. Pick a language, insert a block, then
         type — it serializes to a fenced <code>```lang</code> block.
     </p>
-    <div class="controls">
-        <label>language:
-            <select id="rc04-lang">
-                <option value="javascript">javascript</option>
-                <option value="typescript">typescript</option>
-                <option value="python">python</option>
-                <option value="css">css</option>
-                <option value="html">html</option>
-                <option value="json">json</option>
-                <option value="bash">bash</option>
-                <option value="sql">sql</option>
-                <option value="yaml">yaml</option>
-                <option value="markdown">markdown</option>
-            </select>
-        </label>
-        <button type="button" id="rc04-insert">Insert code block</button>
-    </div>
-    <div class="grid-2">
-        <div class="demo-area">
-            <km-editor id="rc04" view-mode="edit" content-format="markdown" toolbar="top" data-out="rc04-out" value="# Code blocks
+    <kmwc-demo>
+        <div class="controls">
+            <label>language:
+                <select id="rc04-lang">
+                    <option value="javascript">javascript</option>
+                    <option value="typescript">typescript</option>
+                    <option value="python">python</option>
+                    <option value="css">css</option>
+                    <option value="html">html</option>
+                    <option value="json">json</option>
+                    <option value="bash">bash</option>
+                    <option value="sql">sql</option>
+                    <option value="yaml">yaml</option>
+                    <option value="markdown">markdown</option>
+                </select>
+            </label>
+            <button type="button" id="rc04-insert">Insert code block</button>
+        </div>
+        <km-editor id="rc04" view-mode="edit" content-format="markdown" toolbar="top" data-out="rc04-out" value="# Code blocks
 
 Pick a language and insert a block, then type some code. The highlighting is
 live inside the editor."></km-editor>
-        </div>
         <div class="output">
             <div class="output-label">Live Markdown</div>
             <pre id="rc04-out"></pre>
         </div>
-    </div>
+        <script type="module" data-kmwc-show>
+            import { insertCodeBlock } from '/src/index.ts';   // '@keenmate/web-editor' in your app
+
+            // Insert a code block in the chosen language.
+            const editor = document.getElementById('rc04');
+            document.getElementById('rc04-insert').addEventListener('click', () =>
+                editor.controller.runCommand(insertCodeBlock(document.getElementById('rc04-lang').value)));
+        </script>
+    </kmwc-demo>
 </div>
 
-<!-- Page wiring: real inserts through el.controller.runCommand (a ProseMirror
-     command or a registered command name) + a live Markdown readout per editor
-     (the shipped `change` event). -->
+<!-- Page wiring: the output lens — every editor's live content, in the active serialization, in its
+     `data-out` read-out (the shipped `change` event). The demos' own scripts do the inserts. -->
 <script type="module">
-    import { insertCodeBlock } from '/src/index.ts';
     import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
-    // The active output lens — one document, read in any serialization.
+    const LENS_NAMES = { markdown: 'Markdown', html: 'HTML', json: 'JSON' };
     let lens = 'markdown';
-    const LENS_NAME = { markdown: 'Markdown', html: 'HTML', json: 'JSON' };
 
-    function labelFor(el) {
-        if (el.id === 'rc03' && lens === 'markdown') return 'Live Markdown (raw-HTML fallback)';
-        return 'Live ' + LENS_NAME[lens];
+    const getLabel = (editor) =>
+        editor.id === 'rc03' && lens === 'markdown' ? 'Live Markdown (raw-HTML fallback)' : `Live ${LENS_NAMES[lens]}`;
+    const getText = (editor) =>
+        lens === 'html' ? editor.getHTML() : lens === 'json' ? JSON.stringify(editor.getJSON(), null, 2) : editor.getMarkdown();
+
+    const editors = [...document.querySelectorAll('km-editor[data-out]')];
+    const renderOutput = (editor) => {
+        const output = document.getElementById(editor.dataset.out);
+        output.textContent = getText(editor);
+        output.closest('.output').querySelector('.output-label').textContent = getLabel(editor);
+    };
+    for (const editor of editors) {
+        editor.addEventListener('change', () => renderOutput(editor));
+        editor.whenReady().then(() => renderOutput(editor));
+    }
+    for (const radio of document.querySelectorAll('input[name="rc-lens"]')) {
+        radio.addEventListener('change', () => {
+            if (!radio.checked) return;
+            lens = radio.value;
+            editors.forEach(renderOutput);
+        });
     }
 
-    // Mirror every editor's live content — in the active lens — into its
-    // `data-out` target, and keep its panel label in sync.
-    function wireOutputs() {
-        const editors = [...document.querySelectorAll('km-editor[data-out]')];
-        const refreshOne = (el) => {
-            const out = document.getElementById(el.getAttribute('data-out'));
-            if (!out) return;
-            out.textContent = (lens === 'html' ? el.getHTML() : lens === 'json' ? JSON.stringify(el.getJSON(), null, 2) : el.getMarkdown());
-            const label = out.closest('.output')?.querySelector('.output-label');
-            if (label) label.textContent = labelFor(el);
-        };
-        editors.forEach((el) => {
-            const refresh = () => refreshOne(el);
-            el.addEventListener('change', refresh);
-            if (el.isReady) refresh(); else el.addEventListener('ready', refresh);
-        });
-        // Flip every readout to the chosen lens.
-        document.querySelectorAll('input[name="rc-lens"]').forEach((r) =>
-            r.addEventListener('change', (e) => {
-                if (!e.target.checked) return;
-                lens = e.target.value;
-                editors.forEach(refreshOne);
-            }));
-    }
-
-    function wire() {
-        wireOutputs();
-
-        // RC01 — apply a link mark to the current selection (no native prompt).
-        const rc01 = document.getElementById('rc01');
-        document.getElementById('rc01-apply').addEventListener('click', () => {
-            rc01.controller.runCommand((state, dispatch) => {
-                const { from, to, empty } = state.selection;
-                if (empty) { alert('Select some text first.'); return false; }
-                const href = document.getElementById('rc01-url').value || '#';
-                const mark = state.schema.marks.link.create({ href, title: null });
-                dispatch(state.tr.addMark(from, to, mark));
-                return true;
-            });
-        });
-
-        // RC02 — insert an image node at the cursor.
-        const rc02 = document.getElementById('rc02');
-        document.getElementById('rc02-insert').addEventListener('click', () => {
-            const src = document.getElementById('rc02-url').value;
-            if (!src) return;
-            rc02.controller.runCommand((state, dispatch) => {
-                const node = state.schema.nodes.image.create({ src, alt: '', title: '' });
-                dispatch(state.tr.replaceSelectionWith(node).scrollIntoView());
-                return true;
-            });
-        });
-
-        // RC03 — insert a table via the shipped command pipeline.
-        const rc03 = document.getElementById('rc03');
-        document.getElementById('rc03-insert').addEventListener('click', () => {
-            rc03.controller.runCommand('insert-table');
-        });
-
-        // RC04 — insert a code block in the chosen language.
-        const rc04 = document.getElementById('rc04');
-        document.getElementById('rc04-insert').addEventListener('click', () => {
-            const lang = document.getElementById('rc04-lang').value;
-            rc04.controller.runCommand(insertCodeBlock(lang));
-        });
-
-        attachControlsPersistence('content');
-    }
-
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
-    else wire();
+    // Last, so its replayed input / change events reach the listeners above.
+    attachControlsPersistence('content');
 </script>

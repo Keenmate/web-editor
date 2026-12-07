@@ -101,6 +101,34 @@ test('examples-plugins.html: plugin sets from the shown scripts, the crop flow, 
   expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
 });
 
+test('examples-content.html: the inserts land in the document, the read-outs follow the lens', async ({ page, pageErrors, consoleMessages }) => {
+  await page.goto('/examples-content.html');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+
+  // RC01 — a link on the selection.
+  await page.locator('#rc01 .ProseMirror').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.locator('#rc01-apply').click();
+  await expect(page.locator('#rc01-out')).toContainText('](https://keenmate.com)');
+
+  // RC03 — the table exports as raw HTML in markdown.
+  await page.locator('#rc03-insert').click();
+  await expect(page.locator('#rc03-out')).toContainText('<table>');
+
+  // RC04 — a fenced block in the chosen language.
+  await page.locator('#rc04 .ProseMirror').click();
+  await page.locator('#rc04-lang').selectOption('python');
+  await page.locator('#rc04-insert').click();
+  await expect(page.locator('#rc04-out')).toContainText('```python');
+
+  // The lens: every read-out and its label switch to HTML.
+  await page.locator('#rc-lens-html').check();
+  await expect(page.locator('#rc01-out')).toContainText('<h1><a href="https://keenmate.com">Links</a></h1>');
+  await expect(page.locator('#rc03-out').locator('xpath=..').locator('.output-label')).toHaveText('Live HTML');
+  expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
+});
+
 test.describe('Builder (examples-builder.html)', () => {
   /**
    * The builder is the devkit's (attachBuilder, its own suite); these lock what this page gives it:
