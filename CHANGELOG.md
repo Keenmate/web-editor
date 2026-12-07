@@ -10,6 +10,29 @@ The first release — nothing has been published to npm before it. Everything be
 BREAKING entries record changes made during development and only matter to code written against an unpublished
 build (a `file:` link or a git checkout).
 
+### Changed — example pages follow the devkit's building blocks (2026-12-08)
+- Builder: a new page, `examples-builder.html` (BL01), is the devkit's `attachBuilder` — every attribute with its type,
+  default and description from `custom-elements.json`, CSS variables, presets, the markup to copy. It replaces the
+  playground's hand-wired element showcase (6 switches); `value` stays the multi-line markup content, typed in the editor.
+- Raw engine harness (`examples-playground.html`, was "Playground & Raw Harness"): only PG01, the engine without the element.
+- Basic: BU01–BU08 are `<kmwc-demo>`s (only BU09 was); the view-mode / readonly / content-format / toolbar / statusbar /
+  data-theme radios and BU06's instance `custom-styles` switch set the attributes as markup (`data-kmwc-attribute`, ids
+  on every control); BU02's format read-out, BU06's page-wide layer and BU08's page dictionary are the demos' shown
+  scripts; BU07 has an intro.
+- Rich content: RC01–RC04 show their insert code; the live read-out sits below the editor instead of beside it; the
+  page script keeps only the shared output lens.
+- Plugins: PP01–PP03 show their plugin sets; the InteractionHost dialogs and the fake upload are
+  `examples-data/cloud-image-hosts.js`; the lock status lines are event logs of `lock-change` with Clear log.
+- Localization keeps the shared LO01–LO06 shape; LO07 shows its running `translateCallback` as a `<kmwc-demo>` instead
+  of a copy, its content radios and LO05's element-locale radios set the attributes as markup, every radio has an id.
+- Pipeline lab: PV01–PV03 are headed by `.card`s (the visualisations stay scripted); the phase lanes and gallery
+  figures were accent-on-accent (`--kmwc-header-bg` is the header gradient) and sit on the page background again.
+
+### Internal — devkit `^1.0.0-rc23` and Vite 8 (2026-12-07)
+- devkit `^1.0.0-rc23`, `vite` `^8.4.1` (Rolldown + Lightning CSS); the library build keeps its exports, UMD wrapper,
+  `dist/style.css` and `index.d.ts`. `allowScripts` is gone: Vite 8 no longer installs esbuild. `kmwc sync` added
+  `.github/workflows/release.yml` — pushing a version tag creates the GitHub Release from `release-notes/<version>.md`.
+
 ### Internal — core `^1.1.1`, the `labels` row on core `isLabels` (2026-12-07)
 - `@keenmate/web-components-core` → `^1.1.1`.
 - The `labels` input validates with core `isLabels` (`/locale`) instead of the editor's own copy. Same rule for a
