@@ -18,7 +18,7 @@ import {
   type RenderIconCallback,
 } from '@keenmate/web-components-core';
 import { createMenuPresentationInputs } from '@keenmate/web-components-core/menu';
-import type { TranslateCallback } from '@keenmate/web-components-core/locale';
+import { isLabels, type TranslateCallback } from '@keenmate/web-components-core/locale';
 import type { InteractionHost } from './engine/pipeline/types';
 import type { EditorLabels } from './labels';
 import type { EditorIcons } from './icons';
@@ -27,9 +27,6 @@ const VIEW_MODES = ['edit', 'split', 'preview', 'inline'] as const;
 const FORMATS = ['markdown', 'html', 'json'] as const;
 const TOOLBARS = ['top', 'bottom', 'start', 'end', 'none'] as const;
 const STATUSBARS = ['none', 'top', 'bottom', 'both'] as const;
-
-const isLabels = (v: unknown): v is EditorLabels =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === 'string');
 
 const isInteractionHost = (v: unknown): v is InteractionHost | null =>
   v == null || (typeof v === 'object' && typeof (v as InteractionHost).request === 'function');
