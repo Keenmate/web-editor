@@ -109,21 +109,21 @@ test('examples-localization.html: every toggle changes the shown text', async ({
     await expect(out('lo04-out')).toContainText('bold aria-label:       Tučně');
 
     // LO05 — the status counts are formatted for the page locale.
-    await page.locator('input[name="lo05-locale"][value="de-DE"]').check();
+    await page.locator('#lo05-locale-de-de').check();
     await expect(out('lo05-out')).toHaveText('Words: 1.234 / Chars: 2.467');
-    await page.locator('input[name="lo05-locale"][value="en-IN"]').check();
+    await page.locator('#lo05-locale-en-in').check();
     await expect(out('lo05-out')).toHaveText('Words: 1,234 / Chars: 2,467');
     // The element's own `locale` beats the page locale; unset follows it again.
-    await page.locator('input[name="lo05-own"][value="de"]').check();
+    await page.locator('#lo05-own-de').check();
     await expect(out('lo05-out')).toHaveText('Words: 1.234 / Chars: 2.467');
-    await page.locator('input[name="lo05-own"][value=""]').check();
+    await page.locator('#lo05-own-unset').check();
     await expect(out('lo05-out')).toHaveText('Words: 1,234 / Chars: 2,467');
 
     // LO07 — the real word count picks the Czech plural form (own translateCallback + Intl.PluralRules('cs')).
     await expect(out('lo07-out')).toHaveText('1 slovo / 5 znaků');
-    await page.locator('input[name="lo07-words"][value="3"]').check();
+    await page.locator('#lo07-words-3').check();
     await expect(out('lo07-out')).toHaveText('3 slova / 13 znaků');
-    await page.locator('input[name="lo07-words"][value="5"]').check();
+    await page.locator('#lo07-words-5').check();
     await expect(out('lo07-out')).toHaveText('5 slov / 23 znaků');
     expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
 });

@@ -204,15 +204,15 @@ el.translateCallback = ({ key, params }) =&gt; {
         <code>locale</code>, so ICU / i18next plural rules work. The editor below holds 1,234 words.
     </p>
     <div class="controls"><strong class="muted">page locale</strong>
-        <label><input type="radio" name="lo05-locale" value="" checked> unset (browser)</label>
-        <label><input type="radio" name="lo05-locale" value="de-DE"> de-DE</label>
-        <label><input type="radio" name="lo05-locale" value="cs-CZ"> cs-CZ</label>
-        <label><input type="radio" name="lo05-locale" value="en-IN"> en-IN</label>
+        <label><input type="radio" name="lo05-locale" id="lo05-locale-unset" value="" checked> unset (browser)</label>
+        <label><input type="radio" name="lo05-locale" id="lo05-locale-de-de" value="de-DE"> de-DE</label>
+        <label><input type="radio" name="lo05-locale" id="lo05-locale-cs-cz" value="cs-CZ"> cs-CZ</label>
+        <label><input type="radio" name="lo05-locale" id="lo05-locale-en-in" value="en-IN"> en-IN</label>
     </div>
     <div class="controls"><strong class="muted">element <code>locale</code></strong>
-        <label><input type="radio" name="lo05-own" value="" checked> unset (page locale)</label>
-        <label><input type="radio" name="lo05-own" value="de"> locale="de"</label>
-        <label><input type="radio" name="lo05-own" value="cs"> locale="cs"</label>
+        <label><input type="radio" name="lo05-own" id="lo05-own-unset" value="" checked data-kmwc-attribute="lo05:locale"> unset (page locale)</label>
+        <label><input type="radio" name="lo05-own" id="lo05-own-de" value="de" data-kmwc-attribute="lo05:locale"> locale="de"</label>
+        <label><input type="radio" name="lo05-own" id="lo05-own-cs" value="cs" data-kmwc-attribute="lo05:locale"> locale="cs"</label>
     </div>
     <div class="demo-area">
         <km-editor id="lo05" view-mode="edit" statusbar="bottom"></km-editor>
@@ -250,27 +250,29 @@ el.locale = 'de';</code></pre></div>
         library needed; with i18next it is the generic bridge of LO03 (<code>labels.words_one</code> / <code>_few</code> /
         <code>_other</code> in the app's JSON).
     </p>
-    <div class="controls"><strong class="muted">content</strong>
-        <label><input type="radio" name="lo07-words" value="1" checked> 1 word</label>
-        <label><input type="radio" name="lo07-words" value="3"> 3 words</label>
-        <label><input type="radio" name="lo07-words" value="5"> 5 words</label>
-    </div>
-    <div class="demo-area">
+    <kmwc-demo>
+        <div class="controls"><strong class="muted">content</strong>
+            <label><input type="radio" name="lo07-words" id="lo07-words-1" value="slovo" checked data-kmwc-attribute="lo07:value"> 1 word</label>
+            <label><input type="radio" name="lo07-words" id="lo07-words-3" value="jedna dvě tři" data-kmwc-attribute="lo07:value"> 3 words</label>
+            <label><input type="radio" name="lo07-words" id="lo07-words-5" value="jedna dvě tři čtyři pět" data-kmwc-attribute="lo07:value"> 5 words</label>
+        </div>
         <km-editor id="lo07" view-mode="edit" statusbar="bottom" value="slovo"></km-editor>
         <div class="output"><div class="output-label">status bar</div><pre id="lo07-out"></pre></div>
-    </div>
-    <div class="code-block" data-language="js" data-kmwc-snippet><pre><code>const plural = new Intl.PluralRules('cs');
-const forms = {
-  'km-editor.labels.words': { one: 'slovo', few: 'slova', many: 'slova', other: 'slov' },
-  'km-editor.labels.chars': { one: 'znak', few: 'znaky', many: 'znaku', other: 'znaků' },
-};
+        <script type="module" data-kmwc-show>
+            const plural = new Intl.PluralRules('cs');
+            const forms = {
+                'km-editor.labels.words': { one: 'slovo', few: 'slova', many: 'slova', other: 'slov' },
+                'km-editor.labels.chars': { one: 'znak', few: 'znaky', many: 'znaku', other: 'znaků' },
+            };
 
-el.translateCallback = ({ key, params }) =&gt;
-  key in forms
-    ? `${params.ctx.count} ${forms[key][plural.select(params.ctx.count)]}`
-    : null;   // null = not mine → the next layer / English
+            document.getElementById('lo07').translateCallback = ({ key, params }) =>
+                key in forms
+                    ? `${params.ctx.count} ${forms[key][plural.select(params.ctx.count)]}`
+                    : null;   // null = not mine → the next layer / English
 
-// with i18next: the one generic bridge of LO03 (labels.words_one / _few / _other in the app's JSON)</code></pre></div>
+            // with i18next: the one generic bridge of LO03 (labels.words_one / _few / _other in the app's JSON)
+        </script>
+    </kmwc-demo>
 </div>
 
 <script type="module">
@@ -378,30 +380,14 @@ el.translateCallback = ({ key, params }) =&gt;
 
     // ── LO05 · page locale + the element's own `locale` (1,234 words).
     $('lo05').value = Array(1234).fill('a').join(' ');
-    for (const radio of document.querySelectorAll('input[name="lo05-own"]')) {
-        radio.addEventListener('change', (e) => {
-            if (e.target.value) $('lo05').setAttribute('locale', e.target.value);
-            else $('lo05').removeAttribute('locale');
-            refreshAll();
-        });
-    }
+    // The element's own locale radios set the attribute (kit wiring); the read-out follows.
+    for (const radio of document.querySelectorAll('input[name="lo05-own"]')) radio.addEventListener('change', refreshAll);
     for (const radio of document.querySelectorAll('input[name="lo05-locale"]')) {
         radio.addEventListener('change', (e) => { page.locale = e.target.value; applyPage(); });
     }
 
-    // ── LO07 · Czech plural forms on the real word count (the element's own translateCallback).
-    const csPlural = new Intl.PluralRules('cs');
-    const csForms = {
-        'km-editor.labels.words': { one: 'slovo', few: 'slova', many: 'slova', other: 'slov' },
-        'km-editor.labels.chars': { one: 'znak', few: 'znaky', many: 'znaku', other: 'znaků' },
-    };
-    // With i18next: the generic bridge shown in LO03.
-    $('lo07').translateCallback = ({ key, params }) =>
-        key in csForms ? `${params.ctx.count} ${csForms[key][csPlural.select(params.ctx.count)]}` : null;
-    const LO07_TEXT = { 1: 'slovo', 3: 'jedna dvě tři', 5: 'jedna dvě tři čtyři pět' };
-    for (const radio of document.querySelectorAll('input[name="lo07-words"]')) {
-        radio.addEventListener('change', (e) => { $('lo07').value = LO07_TEXT[e.target.value]; refreshAll(); });
-    }
+    // ── LO07 · its translateCallback is in its shown script; the radios set the value (kit wiring).
+    for (const radio of document.querySelectorAll('input[name="lo07-words"]')) radio.addEventListener('change', refreshAll);
 
     refreshAll();
 </script>
