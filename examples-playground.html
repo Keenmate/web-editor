@@ -1,5 +1,5 @@
-<meta name="kmwc:title" content="Playground &amp; Raw Harness">
-<meta name="kmwc:subtitle" content="The dev kitchen sink: the top section dogfoods the shipped <code>&lt;km-editor&gt;</code> element; below is the raw engine harness (floating toolbars, live output panel, debug).">
+<meta name="kmwc:title" content="Raw Engine Harness">
+<meta name="kmwc:subtitle" content="The dev kitchen sink: the raw <code>EditorEngine</code> without the element — floating toolbars, the live output panel, debug. The element with every attribute is on the Builder page.">
 <meta name="kmwc:entry" content="none">
 
 <!-- The component styles and the dev-only playground/harness styles (the page
@@ -8,58 +8,7 @@
 <link rel="stylesheet" href="/src/css/main.css" />
 <link rel="stylesheet" href="/examples-playground.css" />
 
-<!-- ── <km-editor> element showcase (Phase 2–3) ───────────────────── -->
-<section class="we-demo">
-  <div class="we-demo-controls">
-    <label>Mode:
-      <select id="we-mode">
-        <option value="edit">edit</option>
-        <option value="split" selected>split</option>
-        <option value="preview">preview</option>
-        <option value="inline">inline</option>
-      </select>
-    </label>
-    <label>I/O format:
-      <select id="we-format">
-        <option value="markdown" selected>markdown</option>
-        <option value="html">html</option>
-        <option value="json">json</option>
-      </select>
-    </label>
-    <label><input type="checkbox" id="we-readonly" /> readonly</label>
-    <label>Toolbar:
-      <select id="we-toolbar">
-        <option value="top" selected>top</option>
-        <option value="bottom">bottom</option>
-        <option value="start">start</option>
-        <option value="end">end</option>
-        <option value="none">none</option>
-      </select>
-    </label>
-    <label>Status bar:
-      <select id="we-statusbar">
-        <option value="none" selected>none</option>
-        <option value="bottom">bottom</option>
-        <option value="top">top</option>
-        <option value="both">both</option>
-      </select>
-    </label>
-    <label><input type="checkbox" id="we-theme" /> <code>data-theme="dark"</code></label>
-    <span class="we-demo-status" id="we-status">—</span>
-  </div>
-
-  <km-editor id="km" view-mode="split" content-format="markdown"
-    value="# Hello from &lt;km-editor&gt;
-
-This is the **shipped** Web Component — one ProseMirror document, with Markdown / HTML / JSON as import&nbsp;/&nbsp;export at the edges.
-
-- Try the **view-mode** switch (edit / split / preview / inline)
-- Toggle **readonly** and the **dark theme**
-- Edit here and watch the live output panel"></km-editor>
-</section>
-
-<hr class="we-demo-divider" />
-<h2 class="subtitle" style="margin-top: 24px;">PG01 · Raw engine harness</h2>
+<h2 class="subtitle">PG01 · Raw engine harness</h2>
 
 <!-- Floating text toolbar (appears on text selection) -->
 <div class="floating-toolbar" id="floating-toolbar">

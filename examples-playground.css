@@ -8,40 +8,6 @@
 /* Page chrome (body / .container / header / h1 / .subtitle / .back-link) comes from
    examples-shared.css — this file carries only the raw-harness chrome below. */
 
-/* Playground-only: the <km-editor> showcase controls (light DOM). */
-.we-demo {
-  margin-bottom: 24px;
-}
-
-.we-demo-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 12px;
-  font-size: 13px;
-  color: var(--kmwc-text-color-2);
-}
-
-.we-demo-controls label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.we-demo-status {
-  margin-left: auto;
-  font-family: var(--kmwc-mono-font-family);
-  font-size: 12px;
-  color: var(--kmwc-accent-text-color);
-}
-
-.we-demo-divider {
-  border: none;
-  border-top: 1px dashed var(--kmwc-border-color);
-  margin: 32px 0 0;
-}
-
 /* ============================================================
    Floating Toolbar (appears on text selection)
    ============================================================ */

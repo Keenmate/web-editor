@@ -1,0 +1,48 @@
+<meta name="kmwc:title" content="Builder">
+<meta name="kmwc:subtitle" content="Set every attribute of &lt;km-editor&gt;, keep what you built as a preset, and copy the markup.">
+
+<!-- The builder (devkit docs/blocks.md → 8. A builder page). The property grid is generated from
+     custom-elements.json — run `npm run analyze` after changing an attribute. The page gives only what
+     a manifest can't: the groups, the excluded attributes, the CSS variables and a note for the markup.
+     The editor's content is the reader's own data: they type it in the editor itself (`value` is the
+     initial content, multi-line, so it stays in the markup and out of the one-line grid). -->
+
+<div class="card">
+    <h2>BL01 · The builder</h2>
+    <p>Every attribute of <code>&lt;km-editor&gt;</code> with its type, default and description (the
+        <b>i</b>). Type into the editor to try it on your own content; the markup keeps only what differs
+        from the defaults. Save what you built as a preset in this browser, or export it to share.</p>
+    <div id="builder">
+        <km-editor id="builder-demo" view-mode="split" value="# Hello from &lt;km-editor&gt;
+
+One ProseMirror document, with Markdown / HTML / JSON as import&nbsp;/&nbsp;export at the edges.
+
+- Switch **view-mode** (edit / split / preview / inline) in the grid
+- Toggle **readonly**, move the **toolbar**, turn on the **status bar**
+- Edit here and watch the live output"></km-editor>
+        <div class="log-panel" id="builder-log" data-empty="(nothing yet)"
+            data-kmwc-event-log="builder-demo: view-mode-change, lock-change, value-format-error, input-rejected"></div>
+    </div>
+</div>
+
+<script type="module">
+    import { attachBuilder } from '@keenmate/web-components-devkit/examples';
+
+    attachBuilder(document.getElementById('builder'), {
+        groups: [
+            { title: 'Presentation', attributes: ['view-mode', 'content-format', 'toolbar', 'statusbar', 'anchor'], isOpen: true },
+            { title: 'Form', attributes: ['readonly', 'disabled', 'required'], isOpen: true },
+            { title: 'Text & locale', attributes: ['labels', 'locale'] },
+            { title: 'Menus', attributes: ['menu-presentation', 'menu-side'] },
+            { title: 'Look', attributes: ['icons', 'custom-styles', 'motion', 'theme-source', 'responsive'] },
+        ],
+        // value is the multi-line initial content (typed in the editor instead); name is a form field's
+        // name, nothing to see; defer only matters before the first build.
+        excludedAttributes: ['value', 'name', 'defer'],
+        cssVariables: ['--we-accent', '--we-radius', '--we-min-height', '--we-font-family', '--we-bg', '--we-border'],
+        getMarkupNotes: (attributes) =>
+            attributes['view-mode'] === 'inline' && !attributes.anchor
+                ? ['view-mode="inline" floats the editor over a live-page element: set anchor to its CSS selector']
+                : [],
+    });
+</script>

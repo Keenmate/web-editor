@@ -1,5 +1,6 @@
 /**
- * Dev playground bootstrap. Dogfoods the Phase 1 `EditorEngine`: toolbar clicks
+ * Raw engine harness bootstrap (PG01). Dogfoods the `EditorEngine` without the element (the
+ * element's attributes are on the Builder page): toolbar clicks
  * route through `engine.commands`, and the output panel renders the live
  * serialization (`engine.serialize`). NOT part of the shipped library.
  *
@@ -13,53 +14,6 @@ import { createDefaultDoc } from './src/editor';
 import { createFloatingToolbarPlugin } from './src/plugins/floating-toolbar';
 import { createDebugPlugins, updateDebugPanel } from './src/plugins/debug';
 import type { SerializationFormat } from './src/engine/serialization';
-// Registers <km-editor> (side-effect import — must NOT be type-only, or esbuild
-// elides it and the element is never defined). Types come separately.
-import './src/index';
-import type { KmEditorElement, EditorViewMode } from './src/index';
-
-// ── <km-editor> element showcase (Phase 2–3) ──────────────────────────────
-const km = document.querySelector('#km') as KmEditorElement | null;
-if (km) {
-  const status = document.querySelector('#we-status') as HTMLElement | null;
-  const setStatus = (msg: string) => {
-    if (status) status.textContent = msg;
-  };
-
-  km.addEventListener('ready', () => setStatus('ready'));
-  // The element upgrades during the `../index` import above — before these
-  // listeners attach — so `ready` may have already fired. Reflect it now.
-  if (km.isReady) setStatus('ready');
-  km.addEventListener('change', (e) => {
-    const detail = (e as CustomEvent).detail;
-    setStatus(`changed · ${detail.contentFormat} · ${detail.value.length} chars`);
-  });
-
-  document.querySelector('#we-mode')?.addEventListener('change', (e) => {
-    km.setAttribute('view-mode', (e.target as HTMLSelectElement).value as EditorViewMode);
-    setStatus(`viewMode → ${km.getAttribute('view-mode')}`); // assignment is silent (no view-mode-change)
-  });
-  document.querySelector('#we-format')?.addEventListener('change', (e) => {
-    km.setAttribute('content-format', (e.target as HTMLSelectElement).value);
-  });
-  document.querySelector('#we-readonly')?.addEventListener('change', (e) => {
-    if ((e.target as HTMLInputElement).checked) km.setAttribute('readonly', '');
-    else km.removeAttribute('readonly');
-  });
-  document.querySelector('#we-toolbar')?.addEventListener('change', (e) => {
-    km.setAttribute('toolbar', (e.target as HTMLSelectElement).value);
-  });
-  document.querySelector('#we-statusbar')?.addEventListener('change', (e) => {
-    km.setAttribute('statusbar', (e.target as HTMLSelectElement).value);
-  });
-  document.querySelector('#we-theme')?.addEventListener('change', (e) => {
-    if ((e.target as HTMLInputElement).checked) km.setAttribute('data-theme', 'dark');
-    else km.removeAttribute('data-theme');
-  });
-
-  // Expose for console experimentation.
-  (window as any).km = km;
-}
 
 const mount = document.querySelector('#editor') as HTMLElement;
 

@@ -1,8 +1,10 @@
-import { expect, test, type ConsoleMessageRecord, modCap } from './fixtures';
+import { expect, test, type ConsoleMessageRecord, type Page, modCap } from './fixtures';
 
 // The examples site: the hub is rendered by the devkit kit (kmwc-* classes),
 // every page loads cleanly with the shared layout.
-const PAGES = ['examples-basic', 'examples-content', 'examples-plugins', 'examples-pipelines', 'examples-localization', 'examples-playground'];
+const PAGES = ['examples-basic', 'examples-content', 'examples-plugins', 'examples-pipelines', 'examples-localization', 'examples-builder', 'examples-playground'];
+/** The raw engine harness renders the engine without the element. */
+const ENGINE_ONLY_PAGES = ['examples-playground'];
 
 /** Uncaught page errors and console errors, from the base test's pageErrors / consoleMessages. */
 function getErrors(pageErrors: string[], consoleMessages: ConsoleMessageRecord[]): string[] {
@@ -21,12 +23,56 @@ for (const name of PAGES) {
   test(`${name}.html opens without errors`, async ({ page, pageErrors, consoleMessages }) => {
     await page.goto(`/${name}.html`);
     await expect(page.locator('.container > header .back-link')).toHaveAttribute('href', 'index.html');
-    await page.waitForFunction(() => !!customElements.get('km-editor'));
-    // The page's editors render their ProseMirror document.
-    await expect(page.locator('km-editor .ProseMirror').first()).toBeVisible();
+    if (ENGINE_ONLY_PAGES.includes(name)) {
+      await expect(page.locator('#editor .ProseMirror')).toBeVisible();
+    } else {
+      await page.waitForFunction(() => !!customElements.get('km-editor'));
+      // The page's editors render their ProseMirror document.
+      await expect(page.locator('km-editor .ProseMirror').first()).toBeVisible();
+    }
     expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
   });
 }
+
+test.describe('Builder (examples-builder.html)', () => {
+  /**
+   * The builder is the devkit's (attachBuilder, its own suite); these lock what this page gives it:
+   * the groups and exclusions name real attributes (a stale name is a page error), a grid control
+   * sets the attribute and the copied markup, and the multi-line content stays out of the grid.
+   */
+  const getRow = (page: Page, name: string) =>
+    page.locator('.kmwc-builder__row').filter({ has: page.locator('.kmwc-builder__name > code', { hasText: new RegExp(`^${name}$`) }) });
+  const getControl = (page: Page, name: string) => getRow(page, name).locator('input, select, textarea').first();
+  const openBuilder = async (page: Page) => {
+    await page.goto('/examples-builder.html');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await expect(page.locator('.kmwc-builder__properties')).toBeVisible();
+  };
+  const markup = (page: Page) => page.locator('.kmwc-builder__markup pre');
+
+  test('the grid: the page groups in order, value / name / defer left out, a control sets the attribute', async ({ page, pageErrors, consoleMessages }) => {
+    await openBuilder(page);
+    await expect(page.locator('.kmwc-builder__group > summary')).toHaveText([
+      'Presentation5', 'Form3', 'Text & locale2', 'Menus2', 'Look5', 'CSS variables6',
+    ]);
+    for (const name of ['value', 'name', 'defer']) await expect(getRow(page, name)).toHaveCount(0);
+    const demo = page.locator('#builder-demo');
+    await expect(markup(page)).toContainText('view-mode="split"');
+
+    await getControl(page, 'toolbar').selectOption('bottom');
+    await expect(demo).toHaveAttribute('toolbar', 'bottom');
+    await expect(markup(page)).toContainText('toolbar="bottom"');
+    await getControl(page, 'readonly').check();
+    await expect(demo).toHaveAttribute('readonly', '');
+
+    // The multi-line content survives the grid (a one-line text field would flatten it).
+    await expect.poll(() => demo.evaluate((element: any) => element.getMarkdown().split('\n').length)).toBeGreaterThan(3);
+    await getControl(page, 'view-mode').selectOption('inline');
+    await expect(markup(page)).toContainText('set anchor to its CSS selector');
+    expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
+  });
+});
 
 test('examples-localization.html: every toggle changes the shown text', async ({ page, dialogs, pageErrors, consoleMessages }) => {
     await page.goto('/examples-localization.html');

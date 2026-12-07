@@ -11,6 +11,7 @@ test, an issue or a doc can point at it. The full API is in [usage.md](./usage.m
 | [`examples-plugins.html`](../examples-plugins.html) | Plugin sets, id layering, the cloud-image pipeline |
 | [`examples-pipelines.html`](../examples-pipelines.html) | The pipeline lab (run visualizer + design-stage models) |
 | [`examples-localization.html`](../examples-localization.html) | `labels`, the page-wide dictionary, `translateCallback`, `locale` |
+| [`examples-builder.html`](../examples-builder.html) | Every attribute in a grid from the manifest, presets, the markup |
 | [`examples-playground.html`](../examples-playground.html) | A raw-engine debug harness |
 
 ## Sections
@@ -56,7 +57,11 @@ test, an issue or a doc can point at it. The full API is in [usage.md](./usage.m
 - **LO06 · `shouldEscapeLabels`** — not applicable: every editor label is text.
 - **LO07 · Status bar in Czech (plural rules)** — the real word count through `translateCallback` + `Intl.PluralRules('cs')`: 1 slovo / 3 slova / 5 slov.
 
-**Playground** — `examples-playground.html`
+**Builder** — `examples-builder.html`
+
+- **BL01 · The builder** — every attribute of `<km-editor>` (grid generated from `custom-elements.json`), CSS variables, presets, the markup to copy.
+
+**Raw engine harness** — `examples-playground.html`
 
 - **PG01 · Raw engine harness** — the engine with a hand-made floating toolbar and a debug panel.
 
