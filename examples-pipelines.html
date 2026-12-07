@@ -72,7 +72,7 @@
      .controls / .reference-table / .log-panel / .grid-2). */
   .ph-sub { color: var(--kmwc-text-color-3); font-size: 0.8rem; font-family: var(--kmwc-mono-font-family); margin: 0 0 0.6rem; }
   .ph-asm { margin-top: 0.5rem; }
-  .ph-lane { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; background: var(--kmwc-header-bg); border: 1px solid var(--kmwc-border-color); border-radius: 8px; padding: 12px; }
+  .ph-lane { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; background: var(--kmwc-page-bg); border: 1px solid var(--kmwc-border-color); border-radius: 8px; padding: 12px; }
   .ph-group { display: flex; flex-direction: column; gap: 6px; }
   .ph-phase { font-size: 10px; font-family: var(--kmwc-mono-font-family); text-transform: uppercase; letter-spacing: .06em; color: var(--kmwc-text-color-4); }
   .ph-chips { display: flex; flex-direction: column; gap: 5px; min-width: 76px; }
@@ -91,7 +91,7 @@
   .im-final { max-width: min(280px, 100%); border-radius: 10px; border: 1px solid var(--kmwc-border-color); }
   .im-cap { font-size: 11px; font-family: var(--kmwc-mono-font-family); color: var(--kmwc-text-color-3); align-self: center; }
   .im-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; width: 100%; }
-  .im-gal figure { margin: 0; background: var(--kmwc-header-bg); border: 1px solid var(--kmwc-border-color); border-radius: 10px; padding: 8px; }
+  .im-gal figure { margin: 0; background: var(--kmwc-page-bg); border: 1px solid var(--kmwc-border-color); border-radius: 10px; padding: 8px; }
   .im-gal img { width: 100%; border-radius: 6px; display: block; }
   .im-gal figcaption { font-size: 11px; font-family: var(--kmwc-mono-font-family); color: var(--kmwc-text-color-3); margin-top: 6px; text-align: center; }
   .im-modal { position: fixed; inset: 0; background: var(--kmwc-overlay-bg); display: grid; place-items: center; z-index: 9999; }
@@ -108,20 +108,14 @@
   .im-picker img:hover { border-color: var(--kmwc-border-color-strong); }
   .im-picker img.sel { border-color: var(--kmwc-accent-color); }
   .im-modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.25rem; }
-
-  /* Lab section headers. */
-  .lab-section { margin: 2.5rem 0 1rem; }
-  .lab-section h2 { font-size: 1.4rem; }
-  .lab-section .subtitle { margin: 0.25rem 0 0; }
 </style>
 
 <!-- ========================================================== -->
 <!-- Visualizer                                                   -->
 <!-- ========================================================== -->
-<div class="lab-section">
+<div class="card">
   <h2>PV01 · Run Visualizer</h2>
-  <p class="subtitle">An editor beside one lane per pipeline — each stage chip blinks green → gray → amber → red by state.</p>
-</div>
+  <p>An editor beside one lane per pipeline — each stage chip blinks green → gray → amber → red by state.</p>
 <div class="grid-2">
   <div class="pv-col" id="pv-editor-col">
     <h3>Editor <span class="pv-lock-badge">⏳ locked — pipeline running</span></h3>
@@ -167,22 +161,23 @@ Try typing the word secret to halt the policy step, or forbidden to error it."><
     <div id="pv-lanes"></div>
   </div>
 </div>
+</div>
 
 <!-- ========================================================== -->
 <!-- Phases & config cell (design-stage prototype)                -->
 <!-- ========================================================== -->
-<div class="lab-section">
+<div class="card">
   <h2>PV02 · Phases &amp; Config Cell <span class="badge new">design-stage</span></h2>
-  <p class="subtitle">A prototype of the phase-based assembly + config-cell model (see <code>PIPELINES.md</code>). Independent plugins declare a <code>phase</code>; the pipeline owns the ordered vocabulary; the app owner disposes via <code>order</code> / <code>assign</code>; config resolves per <code>(stage × pipeline)</code> cell and reaches each stage as <code>rt.config</code>. Not in the shipped engine.</p>
+  <p>A prototype of the phase-based assembly + config-cell model (see <code>PIPELINES.md</code>). Independent plugins declare a <code>phase</code>; the pipeline owns the ordered vocabulary; the app owner disposes via <code>order</code> / <code>assign</code>; config resolves per <code>(stage × pipeline)</code> cell and reaches each stage as <code>rt.config</code>. Not in the shipped engine.</p>
 </div>
 <div id="ph-root"></div>
 
 <!-- ========================================================== -->
 <!-- Image pipeline use cases (on the phases prototype)           -->
 <!-- ========================================================== -->
-<div class="lab-section">
+<div class="card">
   <h2>PV03 · Image Pipeline Use Cases <span class="badge new">design-stage</span></h2>
-  <p class="subtitle">The cloud-image use cases from <code>PIPELINES.md</code>, running end to end with real <code>Blob</code>s: (A) an interactive crop editor stage, (B1) a planner driving the same crop stage headless, and the plugin-API wrapper + batch + adapter flow building a gallery. Built on the phases prototype; the shipped engine is untouched.</p>
+  <p>The cloud-image use cases from <code>PIPELINES.md</code>, running end to end with real <code>Blob</code>s: (A) an interactive crop editor stage, (B1) a planner driving the same crop stage headless, and the plugin-API wrapper + batch + adapter flow building a gallery. Built on the phases prototype; the shipped engine is untouched.</p>
 </div>
 <div id="im-root"></div>
 
