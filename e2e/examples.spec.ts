@@ -34,6 +34,44 @@ for (const name of PAGES) {
   });
 }
 
+test('examples-basic.html: the switches set the attributes (kit wiring), BU02 re-reads on a format switch', async ({ page, pageErrors, consoleMessages }) => {
+  await page.goto('/examples-basic.html');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+
+  // BU01 — view-mode radios + readonly.
+  await page.locator('#eb01-mode-split').check();
+  await expect(page.locator('#eb01')).toHaveAttribute('view-mode', 'split');
+  await page.locator('#eb01-readonly').check();
+  await expect(page.locator('#eb01')).toHaveAttribute('readonly', '');
+
+  // BU02 — the read-out follows the lens: markdown, then the same document as HTML.
+  const output = page.locator('#eb02-out');
+  await expect(output).toContainText('## Format lens');
+  await page.locator('#eb02-format-html').check();
+  await expect(page.locator('#eb02')).toHaveAttribute('content-format', 'html');
+  await expect(output).toContainText('<h2>Format lens</h2>');
+
+  // BU04 — "auto" removes data-theme.
+  await page.locator('#eb04-theme-dark').check();
+  await expect(page.locator('#eb04')).toHaveAttribute('data-theme', 'dark');
+  await page.locator('#eb04-theme-auto').check();
+  await expect(page.locator('#eb04')).not.toHaveAttribute('data-theme');
+
+  // BU06 — the instance layer is the checkbox's value; the page layer is the shown script.
+  await page.locator('#eb06-own').check();
+  await expect(page.locator('#eb06b')).toHaveAttribute('custom-styles', /letter-spacing/);
+  await page.locator('#eb06-page').check();
+  await expect.poll(() => page.evaluate(() => (window as any).components['km-editor'].customStyles)).toContain('Georgia');
+  await page.locator('#eb06-page').uncheck();
+
+  // BU08 — the page dictionary translates the editor's bold button.
+  await page.locator('#eb08-locale-cs').check();
+  await expect(page.locator('#eb08a').locator('.we-toolbar-zone .we-cmd[data-action="bold"]')).toHaveAttribute('aria-label', 'Tučně');
+  await page.locator('#eb08-locale-en').check();
+  expect(getErrors(pageErrors, consoleMessages)).toEqual([]);
+});
+
 test.describe('Builder (examples-builder.html)', () => {
   /**
    * The builder is the devkit's (attachBuilder, its own suite); these lock what this page gives it:

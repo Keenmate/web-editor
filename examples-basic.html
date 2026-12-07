@@ -15,18 +15,17 @@
         selection survive a mode switch.
     </p>
 
-    <div class="controls">
-        <span><code>view-mode</code>:</span>
-        <label><input type="radio" name="eb01-mode" value="edit" checked> edit</label>
-        <label><input type="radio" name="eb01-mode" value="split"> split</label>
-        <label><input type="radio" name="eb01-mode" value="preview"> preview</label>
-        <label><input type="radio" name="eb01-mode" value="inline"> inline</label>
-    </div>
-    <div class="controls">
-        <label><input type="checkbox" id="eb01-readonly"> <code>readonly</code></label>
-    </div>
-
-    <div class="demo-area">
+    <kmwc-demo>
+        <div class="controls">
+            <span><code>view-mode</code>:</span>
+            <label><input type="radio" name="eb01-mode" id="eb01-mode-edit" value="edit" checked data-kmwc-attribute="eb01:view-mode"> edit</label>
+            <label><input type="radio" name="eb01-mode" id="eb01-mode-split" value="split" data-kmwc-attribute="eb01:view-mode"> split</label>
+            <label><input type="radio" name="eb01-mode" id="eb01-mode-preview" value="preview" data-kmwc-attribute="eb01:view-mode"> preview</label>
+            <label><input type="radio" name="eb01-mode" id="eb01-mode-inline" value="inline" data-kmwc-attribute="eb01:view-mode"> inline</label>
+        </div>
+        <div class="controls">
+            <label><input type="checkbox" id="eb01-readonly" data-kmwc-attribute="eb01:readonly"> <code>readonly</code></label>
+        </div>
         <km-editor id="eb01" view-mode="edit" content-format="markdown" toolbar="top" value="# View modes
 
 Edit me, then flip the **view-mode** switch above. Switch to *split* to see the live
@@ -34,7 +33,7 @@ output, or *preview* for the read-only render.
 
 - One ProseMirror document
 - Markdown in / out at the edge"></km-editor>
-    </div>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -49,14 +48,13 @@ output, or *preview* for the read-only render.
         <code>change</code> event's <code>detail.value</code> in the chosen format.
     </p>
 
-    <div class="controls">
-        <span><code>content-format</code>:</span>
-        <label><input type="radio" name="eb02-format" value="markdown" checked> markdown</label>
-        <label><input type="radio" name="eb02-format" value="html"> html</label>
-        <label><input type="radio" name="eb02-format" value="json"> json</label>
-    </div>
-
-    <div class="demo-area">
+    <kmwc-demo>
+        <div class="controls">
+            <span><code>content-format</code>:</span>
+            <label><input type="radio" name="eb02-format" id="eb02-format-markdown" value="markdown" checked data-kmwc-attribute="eb02:content-format"> markdown</label>
+            <label><input type="radio" name="eb02-format" id="eb02-format-html" value="html" data-kmwc-attribute="eb02:content-format"> html</label>
+            <label><input type="radio" name="eb02-format" id="eb02-format-json" value="json" data-kmwc-attribute="eb02:content-format"> json</label>
+        </div>
         <km-editor id="eb02" view-mode="edit" content-format="markdown" toolbar="top" value="## Format lens
 
 Type here and watch the **output** below change format without rebuilding the
@@ -65,7 +63,18 @@ document. Add a [link](https://keenmate.com) or some `code`."></km-editor>
             <div class="output-label">live <code>change</code> → <code>detail.value</code></div>
             <pre id="eb02-out"></pre>
         </div>
-    </div>
+        <script type="module" data-kmwc-show>
+            const editor = document.getElementById('eb02');
+            const output = document.getElementById('eb02-out');
+
+            // value is the document in the active content-format: re-read it on every change and on a
+            // format switch (the attribute changes the lens, not the document — no change event).
+            const renderValue = () => editor.whenSettled().then(() => { output.textContent = editor.value ?? ''; });
+            editor.addEventListener('change', renderValue);
+            new MutationObserver(renderValue).observe(editor, { attributeFilter: ['content-format'] });
+            editor.whenReady().then(renderValue);
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -86,28 +95,27 @@ document. Add a [link](https://keenmate.com) or some `code`."></km-editor>
         for its tooltip (the shortcut included).
     </p>
 
-    <div class="controls">
-        <span><code>toolbar</code>:</span>
-        <label><input type="radio" name="eb03-toolbar" value="top" checked> top</label>
-        <label><input type="radio" name="eb03-toolbar" value="bottom"> bottom</label>
-        <label><input type="radio" name="eb03-toolbar" value="start"> start</label>
-        <label><input type="radio" name="eb03-toolbar" value="end"> end</label>
-        <label><input type="radio" name="eb03-toolbar" value="none"> none</label>
-    </div>
-    <div class="controls">
-        <span><code>statusbar</code>:</span>
-        <label><input type="radio" name="eb03-status" value="none" checked> none</label>
-        <label><input type="radio" name="eb03-status" value="bottom"> bottom</label>
-        <label><input type="radio" name="eb03-status" value="top"> top</label>
-        <label><input type="radio" name="eb03-status" value="both"> both</label>
-    </div>
-
-    <div class="demo-area">
+    <kmwc-demo>
+        <div class="controls">
+            <span><code>toolbar</code>:</span>
+            <label><input type="radio" name="eb03-toolbar" id="eb03-toolbar-top" value="top" checked data-kmwc-attribute="eb03:toolbar"> top</label>
+            <label><input type="radio" name="eb03-toolbar" id="eb03-toolbar-bottom" value="bottom" data-kmwc-attribute="eb03:toolbar"> bottom</label>
+            <label><input type="radio" name="eb03-toolbar" id="eb03-toolbar-start" value="start" data-kmwc-attribute="eb03:toolbar"> start</label>
+            <label><input type="radio" name="eb03-toolbar" id="eb03-toolbar-end" value="end" data-kmwc-attribute="eb03:toolbar"> end</label>
+            <label><input type="radio" name="eb03-toolbar" id="eb03-toolbar-none" value="none" data-kmwc-attribute="eb03:toolbar"> none</label>
+        </div>
+        <div class="controls">
+            <span><code>statusbar</code>:</span>
+            <label><input type="radio" name="eb03-status" id="eb03-status-none" value="none" checked data-kmwc-attribute="eb03:statusbar"> none</label>
+            <label><input type="radio" name="eb03-status" id="eb03-status-bottom" value="bottom" data-kmwc-attribute="eb03:statusbar"> bottom</label>
+            <label><input type="radio" name="eb03-status" id="eb03-status-top" value="top" data-kmwc-attribute="eb03:statusbar"> top</label>
+            <label><input type="radio" name="eb03-status" id="eb03-status-both" value="both" data-kmwc-attribute="eb03:statusbar"> both</label>
+        </div>
         <km-editor id="eb03" view-mode="edit" content-format="markdown" toolbar="top" statusbar="none" value="### Chrome placement
 
 Move the **toolbar** to any edge, or hide it and use the selection toolbar.
 Turn on the **status bar** to see the live Words / Chars counters."></km-editor>
-    </div>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -123,18 +131,17 @@ Turn on the **status bar** to see the live Words / Chars counters."></km-editor>
         <code>color-scheme</code> flips — the document is untouched.
     </p>
 
-    <div class="controls">
-        <span><code>data-theme</code>:</span>
-        <label><input type="radio" name="eb04-theme" value="" checked> auto (follow the page)</label>
-        <label><input type="radio" name="eb04-theme" value="light"> light</label>
-        <label><input type="radio" name="eb04-theme" value="dark"> dark</label>
-    </div>
-
-    <div class="demo-area">
+    <kmwc-demo>
+        <div class="controls">
+            <span><code>data-theme</code>:</span>
+            <label><input type="radio" name="eb04-theme" id="eb04-theme-auto" value="" checked data-kmwc-attribute="eb04:data-theme"> auto (follow the page)</label>
+            <label><input type="radio" name="eb04-theme" id="eb04-theme-light" value="light" data-kmwc-attribute="eb04:data-theme"> light</label>
+            <label><input type="radio" name="eb04-theme" id="eb04-theme-dark" value="dark" data-kmwc-attribute="eb04:data-theme"> dark</label>
+        </div>
         <km-editor id="eb04" view-mode="edit" content-format="markdown" toolbar="top" statusbar="bottom" value="#### Theming
 
 Switch `data-theme` above, or the page theme — with `inline code` and a [link](https://keenmate.com)."></km-editor>
-    </div>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -148,7 +155,7 @@ Switch `data-theme` above, or the page theme — with `inline code` and a [link]
         <code>toolbar</code> edge, and <code>statusbar="both"</code>.
     </p>
 
-    <div class="demo-area">
+    <kmwc-demo>
         <km-editor
             view-mode="edit"
             content-format="markdown"
@@ -160,7 +167,7 @@ This editor was set up entirely in **HTML** — no script wired it.
 
 1. Attributes in, content out
 2. Nothing to initialize"></km-editor>
-    </div>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -177,19 +184,24 @@ This editor was set up entirely in **HTML** — no script wired it.
         page layer; the right one also has its own CSS.
     </p>
 
-    <div class="controls">
-        <label><input type="checkbox" id="eb06-page"> page-wide: serif body text</label>
-        <label><input type="checkbox" id="eb06-own"> right editor's own <code>custom-styles</code>: wide letter spacing</label>
-    </div>
-
-    <div class="grid-2">
-        <div class="demo-area">
-            <km-editor id="eb06a" toolbar="none" value="Left — page layer only."></km-editor>
+    <kmwc-demo>
+        <div class="controls">
+            <label><input type="checkbox" id="eb06-page"> page-wide: serif body text</label>
+            <label><input type="checkbox" id="eb06-own" value=".ProseMirror { letter-spacing: .12em; }"
+                data-kmwc-attribute="eb06b:custom-styles"> right editor's own <code>custom-styles</code>: wide letter spacing</label>
         </div>
-        <div class="demo-area">
+        <div class="grid-2">
+            <km-editor id="eb06a" toolbar="none" value="Left — page layer only."></km-editor>
             <km-editor id="eb06b" toolbar="none" value="Right — page layer + its own CSS."></km-editor>
         </div>
-    </div>
+        <script type="module" data-kmwc-show>
+            // The page-wide layer reaches every <km-editor> on the page (core createCustomStyles()).
+            const PAGE_CSS = '.ProseMirror { font-family: Georgia, serif; }';
+            document.getElementById('eb06-page').addEventListener('change', (event) => {
+                window.components['km-editor'].customStyles = event.target.checked ? PAGE_CSS : null;
+            });
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -197,19 +209,25 @@ This editor was set up entirely in **HTML** — no script wired it.
 <!-- ============================================================= -->
 <div class="card">
     <h2>BU07 · Disabled / Readonly States</h2>
-    <div class="grid">
-        <div class="form-group">
-            <label>Disabled Editor</label>
-            <km-editor disabled toolbar="none" value="A **disabled** editor — no typing, no selection, no focus."></km-editor>
-            <small>No interaction, not focusable, not submitted with a form</small>
-        </div>
+    <p>
+        <code>disabled</code> takes the editor out of the page: no typing, no selection, no focus, not submitted.
+        <code>readonly</code> only freezes the value: still focusable, selectable and copyable, and submitted with a form.
+    </p>
+    <kmwc-demo>
+        <div class="grid">
+            <div class="form-group">
+                <label for="eb07-disabled">Disabled Editor</label>
+                <km-editor id="eb07-disabled" disabled toolbar="none" value="A **disabled** editor — no typing, no selection, no focus."></km-editor>
+                <small>No interaction, not focusable, not submitted with a form</small>
+            </div>
 
-        <div class="form-group">
-            <label>Readonly Editor</label>
-            <km-editor readonly toolbar="none" value="A **readonly** editor — select and copy this text."></km-editor>
-            <small>The value can't change; still focusable and copyable, submitted with a form</small>
+            <div class="form-group">
+                <label for="eb07-readonly">Readonly Editor</label>
+                <km-editor id="eb07-readonly" readonly toolbar="none" value="A **readonly** editor — select and copy this text."></km-editor>
+                <small>The value can't change; still focusable and copyable, submitted with a form</small>
+            </div>
         </div>
-    </div>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -224,15 +242,31 @@ This editor was set up entirely in **HTML** — no script wired it.
         follow at once (button names, tooltips, the status counters, the link / image prompts); the second one
         keeps its own <code>ariaLabels.bold</code> label.
     </p>
-    <div class="controls">
-        <span>page labels:</span>
-        <label><input type="radio" name="eb08-locale" value="" checked> English (unset)</label>
-        <label><input type="radio" name="eb08-locale" value="cs"> Czech</label>
-    </div>
-    <div class="demo-area">
+    <kmwc-demo>
+        <div class="controls">
+            <span>page labels:</span>
+            <label><input type="radio" name="eb08-locale" id="eb08-locale-en" value="" checked> English (unset)</label>
+            <label><input type="radio" name="eb08-locale" id="eb08-locale-cs" value="cs"> Czech</label>
+        </div>
         <km-editor id="eb08a" statusbar="bottom" value="Select a word and press **Ctrl+K**."></km-editor>
         <km-editor id="eb08b" statusbar="bottom" labels='{"ariaLabels.bold":"Fett"}' value="This one has its own **bold** label."></km-editor>
-    </div>
+        <script type="module" data-kmwc-show>
+            // The page-wide dictionary is flat and keyed by the FULL key: 'km-editor.<key>'.
+            const CS = {
+                'km-editor.ariaLabels.bold': 'Tučně', 'km-editor.ariaLabels.italic': 'Kurzíva',
+                'km-editor.ariaLabels.insertLink': 'Vložit odkaz', 'km-editor.ariaLabels.insertImage': 'Vložit obrázek',
+                'km-editor.labels.words': 'Slova: {ctx.count}', 'km-editor.labels.chars': 'Znaky: {ctx.count}',
+                'km-editor.headers.linkUrl': 'Adresa odkazu', 'km-editor.headers.imageUrl': 'Adresa obrázku',
+                'km-editor.headers.imageAlt': 'Popis obrázku (nepovinný)', 'km-editor.buttons.ok': 'OK',
+                'km-editor.buttons.cancel': 'Zrušit', 'km-editor.ariaLabels.close': 'Zavřít',
+            };
+            for (const radio of document.querySelectorAll('input[name="eb08-locale"]')) {
+                radio.addEventListener('change', () => {
+                    if (radio.checked) window.components.locale = radio.value ? { labels: CS } : null;
+                });
+            }
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- ============================================================= -->
@@ -280,70 +314,9 @@ This editor was set up entirely in **HTML** — no script wired it.
     </kmwc-demo>
 </div>
 
-<!-- Page wiring: bind each card's control switches to its editor. -->
 <script type="module">
     import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
-    // Toggle a boolean attribute on/off.
-    const setBool = (el, name, on) => on ? el.setAttribute(name, '') : el.removeAttribute(name);
-    // Checked radio value for a group.
-    const radio = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value;
-    const onRadio = (name, fn) =>
-        document.querySelectorAll(`input[name="${name}"]`).forEach((r) =>
-            r.addEventListener('change', (e) => { if (e.target.checked) fn(e.target.value); }));
-
-    function wire() {
-        // BU01 — view-mode + readonly
-        const eb01 = document.getElementById('eb01');
-        onRadio('eb01-mode', (v) => eb01.setAttribute('view-mode', v));
-        document.getElementById('eb01-readonly').addEventListener('change', (e) =>
-            setBool(eb01, 'readonly', e.target.checked));
-
-        // BU02 — format lens + live output readout
-        const eb02 = document.getElementById('eb02');
-        const out = document.getElementById('eb02-out');
-        const refresh = () => { out.textContent = eb02.value ?? ''; };
-        onRadio('eb02-format', (v) => { eb02.setAttribute('content-format', v); refresh(); });
-        eb02.addEventListener('change', refresh);
-        if (eb02.isReady) refresh(); else eb02.addEventListener('ready', refresh);
-
-        // BU03 — toolbar + status-bar placement
-        const eb03 = document.getElementById('eb03');
-        onRadio('eb03-toolbar', (v) => eb03.setAttribute('toolbar', v));
-        onRadio('eb03-status', (v) => eb03.setAttribute('statusbar', v));
-
-        // BU04 — per-instance data-theme (auto = remove it, so the page decides)
-        const eb04 = document.getElementById('eb04');
-        onRadio('eb04-theme', (v) => v ? eb04.setAttribute('data-theme', v) : eb04.removeAttribute('data-theme'));
-
-        // BU06 — custom CSS: the page-wide layer (every editor) + one instance's own layer
-        const PAGE_CSS = '.ProseMirror { font-family: Georgia, serif; }';
-        const OWN_CSS = '.ProseMirror { letter-spacing: .12em; }';
-        document.getElementById('eb06-page').addEventListener('change', (e) => {
-            window.components['km-editor'].customStyles = e.target.checked ? PAGE_CSS : null;
-        });
-        document.getElementById('eb06-own').addEventListener('change', (e) => {
-            const el = document.getElementById('eb06b');
-            e.target.checked ? el.setAttribute('custom-styles', OWN_CSS) : el.removeAttribute('custom-styles');
-        });
-
-        // BU08 — page-wide labels for every <km-editor> (core /locale)
-        const CS = {
-            'km-editor.ariaLabels.bold': 'Tučně', 'km-editor.ariaLabels.italic': 'Kurzíva',
-            'km-editor.ariaLabels.insertLink': 'Vložit odkaz', 'km-editor.ariaLabels.insertImage': 'Vložit obrázek',
-            'km-editor.labels.words': 'Slova: {ctx.count}', 'km-editor.labels.chars': 'Znaky: {ctx.count}',
-            'km-editor.headers.linkUrl': 'Adresa odkazu', 'km-editor.headers.imageUrl': 'Adresa obrázku',
-            'km-editor.headers.imageAlt': 'Popis obrázku (nepovinný)', 'km-editor.buttons.ok': 'OK',
-            'km-editor.buttons.cancel': 'Zrušit', 'km-editor.ariaLabels.close': 'Zavřít',
-        };
-        onRadio('eb08-locale', (v) => {
-            window.components.locale = v ? { labels: CS } : null;
-        });
-
-        // Persist the switches across reloads (restores + re-applies via our listeners).
-        attachControlsPersistence('basic');
-    }
-
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
-    else wire();
+    // Last, so its replayed input / change events reach the demos' own listeners.
+    attachControlsPersistence('basic');
 </script>
